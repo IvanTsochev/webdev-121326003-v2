@@ -1,0 +1,18 @@
+// The HTML screens. Each page is served by its own route, so a guard cannot be skipped
+// by asking for the .html file directly.
+const path = require('node:path');
+const express = require('express');
+const { requirePageUser } = require('./session');
+
+const PUBLIC = path.join(__dirname, '..', '..', 'public');
+const page = (name) => (req, res) => res.sendFile(path.join(PUBLIC, name));
+
+function pageRoutes() {
+  const router = express.Router();
+  router.get('/', (req, res) => res.redirect(302, req.user ? '/events' : '/login'));
+  router.get('/login', (req, res, next) => (req.user ? res.redirect(302, '/events') : next()), page('login.html'));
+  router.get('/events', requirePageUser, page('events.html'));
+  return router;
+}
+
+module.exports = { pageRoutes, PUBLIC };

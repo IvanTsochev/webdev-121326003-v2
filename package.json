@@ -2,12 +2,14 @@
   "name": "webdev-121326003-v2",
   "version": "1.0.0",
   "description": "This repository is your workspace for the whole course: Exercise 1 in `mcp-server/`, and your project (Exercises 2–5) in the rest of it. Everything runs in your browser through GitHub Codespaces, so nothing needs to be installed on your laptop.",
-  "main": "index.js",
+  "main": "src/server.js",
   "directories": {
     "doc": "docs"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node src/server.js",
+    "test": "node --test \"test/**/*.test.js\"",
+    "db:migrate": "node src/data/migrate.js",
     "mcp": "node mcp-server/server.js"
   },
   "repository": {
@@ -20,5 +22,12 @@
   "bugs": {
     "url": "https://github.com/IvanTsochev/webdev-121326003-v2/issues"
   },
-  "homepage": "https://github.com/IvanTsochev/webdev-121326003-v2#readme"
+  "homepage": "https://github.com/IvanTsochev/webdev-121326003-v2#readme",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "express": "^5.3.0"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
 }

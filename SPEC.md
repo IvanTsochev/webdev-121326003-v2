@@ -1,4 +1,4 @@
-# <Project name>
+# Club Organiser
 
 <!-- Exercise 2. Write the non-goals first. Every acceptance criterion must be checkable in under a minute.
      Keep these headings exactly as they are: the self-checks look for them by name.
@@ -6,27 +6,39 @@
 
 ## Project option
 <!-- One line: lab booking, study groups, club events, or the own project the lecturer approved. -->
+Club events.
 
 ## Goals
+- A member signs in, sees the upcoming events of all clubs, and signs up for an event that has free places or cancels a sign-up.
+- An organizer creates and edits events for their own club, with a limit on places, and sees who signed up.
 
 ## Non-goals
+- No payments: every event is free.
+- No email or push notifications: members check the site for new events.
+- No mobile app: one web UI that also works on a phone screen.
+- No chat or comments between members: the site shows events and sign-ups only.
+- No calendar sync or export (Google Calendar, iCal).
 
 ## Constraints
+- Node 22 with Express, SQLite (one file in `data/`), plain HTML, CSS and JavaScript in the UI.
+- Passwords are stored only as a bcrypt hash, never as readable text.
+- Keys and secrets come from environment variables (Codespaces secrets), never from a file in git.
+- Every rule (who may edit an event, how many places are left) is enforced on the server, not only in the UI.
 
 ## The model feature
 <!-- Which model, which modality, and what it does for a user.
      Name three things or the check fails: the input it receives, the output it produces,
      and what happens when the model is slow, rate-limited or wrong. -->
-- Model:
-- Input:
-- Output:
-- When it fails:
+- Model: Gemini 2.5 Flash (text), called from `src/services/announcement.js` and nowhere else.
+- Input: the free-text announcement an organizer pastes (for example a Facebook post), and nothing about any member.
+- Output: a suggested title, date, time, place and limit of places, filled into the event form for the organizer to correct.
+- When it fails: no key, a timeout after 10 seconds or a 429 leave the form empty with the note "Fill in the event yourself". A suggestion is never saved without the organizer pressing Save, and a suggested date in the past is dropped.
 
 ## Auth
 <!-- Local sign-in plus at least one provider. Say how an account signing in both ways stays one account. -->
-- Local:
-- Provider:
-- Linking:
+- Local: email and password, stored as a bcrypt hash; the session lives in an httpOnly cookie.
+- Provider: Sign in with Google, the authorization-code flow, on the server.
+- Linking: matched on Google's account id. The first Google sign-in links to an existing password account with the same email only if Google marks that email as verified; an unverified address is never linked.
 
 ## MCP tools
 <!-- At least three tools your own MCP server exposes over this project's data.
@@ -34,10 +46,16 @@
      A description shorter than 20 characters is not a description. -->
 | Tool | What it does | Who may call it |
 | --- | --- | --- |
-|  |  |  |
+| `list_upcoming_events` | Lists the upcoming events of all clubs with date, place and free places. Use it when asked what is on or what one can sign up for. | any signed-in user |
+| `find_event` | Returns one event by its id: club, title, date, place, limit and free places. | any signed-in user |
+| `sign_up_for_event` | Signs the current user up for an event by its id; refuses with "This event is full" when no places are left. | a member |
+| `list_registrations` | Lists the members signed up for one event of the organizer's own club. | the organizer of that club |
 
 ## UI
 <!-- Stack, and the three or more screens. The graded checklist lives in docs/UI.md. -->
+- Stack: plain HTML, CSS and JavaScript served by Express; the pages call the REST API with `fetch`.
+- Screens: `/login` (password and "Sign in with Google"), `/events` (upcoming events with free places and a Sign up button), `/events/:id` (event details; the organizer also sees who signed up), `/my-events` (my sign-ups with Cancel), `/organizer/events/new` (event form with "Suggest from announcement").
+- Every screen covers loading, empty, error and success; the checklist is in `docs/UI.md`.
 
 ## Architecture
 <!-- Exercise 3. One request traced through every layer, naming the file for each one,
@@ -47,9 +65,23 @@
 <!-- Every criterion carries an id. A test proves it by naming that id in its title, for example
      test('AC-3 a booking that overlaps another is refused with 409', ...).
      Say who acts, what they see, and what must be true in the database. -->
-- [AC-1] <example> A member who signs up for an event with no free places sees "This event is full", and no new row appears in `registrations`.
+- [AC-1] A member who signs up for an event with free places sees "You are signed up", the free places for that event on `/events` drop by one, and a new row appears in `registrations`.
+- [AC-2] A member who signs up for an event with no free places sees "This event is full", and no new row appears in `registrations`.
+- [AC-3] A member who signs up for the same event twice sees "You are already signed up", and `registrations` still has exactly one row for that member and event.
+- [AC-4] A member who cancels a sign-up no longer sees that event under "My events", and its row is gone from `registrations`.
+- [AC-5] An organizer who creates an event with a title, date, place and a limit of places sees it on `/events`, and a new row appears in `events` with their club's id.
+- [AC-6] An organizer who opens an event of their own club sees the list of members signed up for it, and a member who opens the same event does not see that list.
+- [AC-7] An organizer who tries to edit an event of another club gets 403, and that row in `events` is unchanged.
+- [AC-8] A user who signs in with Google with the same verified email as an existing password account lands in that same account, and no new row appears in `users`.
+- [AC-9] When the model does not answer (no key, timeout or 429), the organizer sees the note "Fill in the event yourself", the form stays empty, and nothing is saved in `events`.
+- [AC-15] A signed-in user who presses "Sign out" lands on `/login`, and opening `/events` afterwards redirects to `/login` again.
 
-### Slice 1: sign-in and <list screen>
+### Slice 1: sign-in and the upcoming events list
+- [AC-10] A visitor who opens `/events` without signing in lands on `/login` instead.
+- [AC-11] A user who signs in with a wrong password sees "Wrong email or password" and stays on `/login`.
+- [AC-12] After signing in with a seeded account, `/events` shows the seeded upcoming events, each with its club, title, date and time in Bulgarian time (Europe/Sofia), and number of free places.
+- [AC-13] An event whose date is in the past is not shown on `/events`.
+- [AC-14] Deleting one event row in the database and reloading `/events` removes that event from the screen.
 
 ## Traceability
 <!-- Filled in from Exercise 3 onward: each AC id, and the test that names it. -->
@@ -59,3 +91,7 @@
 
 ## Spec vs result
 <!-- After the agent builds the slice: which criteria passed, which it missed or reinterpreted, and what you changed in this spec because of it. -->
+- Passed: AC-10 (302 to `/login`, 401 from `/api/events`), AC-11 ("Wrong email or password", stays on `/login`), AC-12 (four seeded upcoming events with club, title, date and free places), AC-13 (the past event is hidden), AC-14 (a deleted row disappears after a reload).
+- Reinterpreted: the spec did not say in which time zone dates are shown, so the agent chose itself: it stores UTC and shows the browser's local time (18:00Z appears as 08:00 PM). It also shows the place, which no criterion asked for.
+- Missed: there is no way to sign out, because no criterion asked for one.
+- Changed: AC-12 now says dates are shown in Bulgarian time (Europe/Sofia), and the new AC-15 asks for a Sign out button.

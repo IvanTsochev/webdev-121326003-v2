@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Upcoming events · Club Organiser</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/events.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Upcoming events</h1>
+    <section id="events" aria-live="polite" aria-busy="true">
+      <p id="events-loading" class="muted">Loading events…</p>
+      <p id="events-error" class="alert" role="alert" hidden></p>
+      <button id="events-retry" class="button" type="button" hidden>Try again</button>
+      <div id="events-empty" class="card" hidden>
+        <p><strong>No upcoming events yet.</strong></p>
+        <p class="muted">This list shows the next events of every club. Clubs publish them here, so check back soon.</p>
+      </div>
+      <ul id="events-list" class="event-list" hidden></ul>
+    </section>
+  </main>
+</body>
+</html>

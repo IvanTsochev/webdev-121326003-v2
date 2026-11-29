@@ -47,6 +47,15 @@ Two facts about your copy that nobody can work out by reading the code:
 add an `mcp` script to `package.json` and leave the default alone. `liveUrl` is filled
 in at Exercise 4. The self-checks read both.
 
+## Club Organiser: demo accounts
+
+`npm run db:migrate` (or `npm start`) seeds two member accounts. Both use the demo password `club-demo-2026`; the database stores only its bcrypt hash. It is a demo value, not a secret: never reuse it for a real account.
+
+| Email | Name |
+|---|---|
+| `maria@example.com` | Maria Petrova |
+| `georgi@example.com` | Georgi Ivanov |
+
 ## Check yourself before you hand in
 
 Each exercise ships a self-check you run from the repository root:
