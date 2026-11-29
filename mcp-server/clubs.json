@@ -1,0 +1,5 @@
+[
+  { "name": "Chess Club", "day": "Monday", "place": "Room 1234" },
+  { "name": "Robotics Club", "day": "Wednesday", "place": "Lab 2" },
+  { "name": "Hiking Club", "day": "Saturday", "place": "Main entrance" }
+]

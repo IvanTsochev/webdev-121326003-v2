@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "my-project": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "mcp-server/server.js"
+      ],
+      "env": {}
+    }
+  }
+}

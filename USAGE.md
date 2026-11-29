@@ -2,5 +2,10 @@
 
 One row per agent session. In Gemini CLI, type `/stats` before you quit and copy the input and output tokens. Copilot shows credits instead of tokens: write those in the credits column. The free tier charges nothing, so record what the session **would cost at the provider's published list price**, and note once below the table which price list you used. Leave the cost empty for rows that only show credits.
 
-| Date | Tool | Input tokens | Output tokens | Credits (if no tokens) | List-price cost |
+ Date | Tool | Input tokens | Output tokens | Credits (if no tokens) | List-price cost |
 |---|---|---|---|---|---|
+| 2026-11-29 | Claude (chat, claude.ai) | | | Subscription, no token counter | |
+| 2026-11-29 | Claude Code | 2 200 | 651 | | $0.17 |
+| 2026-11-29 | Claude Code (description experiment) | 1 700 | 275 | | $0.15 |
+
+Prices: Anthropic API list prices, as computed by `/usage` in Claude Code. The cost also includes cached tokens, which `/usage` lists separately: 353.5k cache read and 10.6k cache write in the first Claude Code session, 134.8k cache read and 14.9k cache write in the experiment.
