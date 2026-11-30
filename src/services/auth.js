@@ -34,7 +34,13 @@ function createAuthService(db, { now = () => new Date() } = {}) {
     return sessions.findUser(db, hashToken(token), now().toISOString()) ?? null;
   }
 
-  return { login, userForSession };
+  // Ends a session on the server, so the cookie stops working even if a browser keeps it.
+  function logout(token) {
+    if (!token) return;
+    sessions.remove(db, hashToken(token));
+  }
+
+  return { login, userForSession, logout };
 }
 
 module.exports = { createAuthService, SESSION_DAYS };
