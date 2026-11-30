@@ -6,8 +6,9 @@ const { ServiceError } = require('./errors');
 const NOT_FOUND = () => new ServiceError('not_found', 'There is no such event.');
 const FULL = () => new ServiceError('event_full', 'This event is full');
 const ALREADY = () => new ServiceError('already_signed_up', 'You are already signed up');
+const NO_REGISTRATION = () => new ServiceError('not_found', 'There is no such sign-up.');
 
-function createRegistrationsService(db) {
+function createRegistrationsService(db, { now = () => new Date() } = {}) {
   // Signs `userId` up for `eventId`. Returns { registration, freePlaces } or throws a ServiceError.
   // BEGIN IMMEDIATE takes the write lock first, so the web server and the MCP server, which share
   // the database file, cannot both see the last free place and both take it.
@@ -30,7 +31,29 @@ function createRegistrationsService(db) {
     }
   }
 
-  return { signUp };
+  // Cancels one of `userId`'s own sign-ups. Until the ownership check of the next step, a sign-up
+  // of somebody else is treated as not found, so it can never be deleted here.
+  function cancel(userId, registrationId) {
+    const row = registrations.findById(db, registrationId);
+    if (!row || row.user_id !== userId) throw NO_REGISTRATION();
+    registrations.remove(db, row.id);
+  }
+
+  // `userId`'s sign-ups for events that have not started yet.
+  function listMine(userId) {
+    return registrations.listUpcomingByUser(db, userId, now().toISOString()).map((row) => ({
+      id: row.id,
+      event: {
+        id: row.event_id,
+        club: { id: row.club_id, name: row.club_name },
+        title: row.title,
+        startsAt: new Date(row.starts_at).toISOString(),
+        place: row.place,
+      },
+    }));
+  }
+
+  return { signUp, cancel, listMine };
 }
 
 // The database guards the same rules (trigger and UNIQUE); its refusals read like ours.

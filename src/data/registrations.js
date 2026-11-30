@@ -10,4 +10,25 @@ function insert(db, eventId, userId) {
   return Number(lastInsertRowid);
 }
 
-module.exports = { findByEventAndUser, insert };
+function findById(db, id) {
+  return db.prepare('SELECT id, event_id, user_id FROM registrations WHERE id = ?').get(id);
+}
+
+function remove(db, id) {
+  db.prepare('DELETE FROM registrations WHERE id = ?').run(id);
+}
+
+// One member's sign-ups for events that start at `nowIso` or later, soonest first.
+function listUpcomingByUser(db, userId, nowIso) {
+  return db.prepare(
+    `SELECT r.id, e.id AS event_id, e.title, e.starts_at, e.place,
+            c.id AS club_id, c.name AS club_name
+       FROM registrations r
+       JOIN events e ON e.id = r.event_id
+       JOIN clubs c ON c.id = e.club_id
+      WHERE r.user_id = ? AND julianday(e.starts_at) >= julianday(?)
+      ORDER BY julianday(e.starts_at), e.id`,
+  ).all(userId, nowIso);
+}
+
+module.exports = { findByEventAndUser, insert, findById, remove, listUpcomingByUser };
