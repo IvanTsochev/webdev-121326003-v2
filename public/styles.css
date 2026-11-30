@@ -124,4 +124,21 @@ h1 { font-size: var(--text-xl); margin: 0 0 var(--space-4); }
 .event-free { font-weight: 600; }
 .event-full { color: var(--error-text); }
 
+.event-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-2);
+}
+.event-status { font-size: var(--text-sm); font-weight: 600; }
+.event-status:empty { display: none; }
+.event-status-error {
+  padding: var(--space-1) var(--space-2);
+  color: var(--error-text);
+  background: var(--error-bg);
+  border-radius: var(--radius);
+}
+.button.button-done { color: var(--text); background: transparent; border: 1px solid var(--border); cursor: default; opacity: 1; }
+
 [hidden] { display: none !important; }
