@@ -83,11 +83,30 @@ Club events.
 - [AC-13] An event whose date is in the past is not shown on `/events`.
 - [AC-14] Deleting one event row in the database and reloading `/events` removes that event from the screen.
 
+### Slice 2: sign up for an event and cancel
+- [AC-16] A visitor without a session who sends `POST /api/events/:id/registrations` gets 401, and no row is added to `registrations`.
+- [AC-17] A member who signs up for an event whose places are all taken gets 409 with "This event is full", and the number of rows in `registrations` for that event stays equal to its limit.
+- [AC-18] A member who signs up for the same event a second time gets 409 with "You are already signed up", and `registrations` still has exactly one row for that member and event.
+- [AC-19] A member who tries to cancel another member's sign-up with `DELETE /api/registrations/:id` gets 403, and that row stays in `registrations`.
+- [AC-20] Cancelling a sign-up that does not exist answers 404.
+- [AC-21] On `/events`, pressing "Sign up" shows "You are signed up" and lowers the free places by one without a page reload; with the server stopped, the screen shows "Could not reach the server, try again".
+- [AC-22] The MCP tool `sign_up_for_event` calls the same service function as the route, so signing up for a full event through MCP returns a tool result with `isError: true` and "This event is full".
+
 ## Traceability
 <!-- Filled in from Exercise 3 onward: each AC id, and the test that names it. -->
 | Criterion | Test |
 | --- | --- |
 | AC-1 |  |
+| AC-2 |  |
+| AC-3 |  |
+| AC-4 |  |
+| AC-16 |  |
+| AC-17 |  |
+| AC-18 |  |
+| AC-19 |  |
+| AC-20 |  |
+| AC-21 |  |
+| AC-22 |  |
 
 ## Spec vs result
 <!-- After the agent builds the slice: which criteria passed, which it missed or reinterpreted, and what you changed in this spec because of it. -->
