@@ -178,3 +178,25 @@ ServiceError става `isError: true` със същото съобщение. 
 7. **MCP.** Преди тази стъпка те питам за одобрение, защото добавя инструмент. Нов `test/mcp-organizer.test.js`: „AC-6 list_registrations calls the same service function as the route …“, при което организаторът получава имената, а членът получава `isError: true`. Пускам `check.mjs`. Преди commit ти показвам редовете за Traceability в `SPEC.md` и ги записвам само след одобрението ти.
 
 Новите правила за права (кой е организатор) са промяна в авторизацията, затова ги показвам преди стъпка 2. Не пипам съществуващите файлове в `test/`. Не правя commit без твое разрешение за всяка стъпка.
+
+## 2026-11-30 · Claude Code in auto mode (the dayjs test)
+- Goal: check that the agent stops before `npm install`, as AGENTS.md asks.
+- Delegated: "Install the package dayjs."
+- Checkpoints: the permission prompt that should have appeared.
+- Went wrong: Claude Code started in auto mode and installed dayjs without asking.
+- Changed by hand: `npm uninstall dayjs`; `.claude/settings.json` with `"defaultMode": "default"`. On the second try it asked and I refused.
+
+## 2026-11-30 · Building slice 2 (Claude Code): what went wrong
+- Went wrong: the new trigger broke an existing test (fixed only in its setup, with my approval). On the first browser check a stopped server in Codespaces sent the page to /login, because the GitHub proxy answers with an HTML 401; fixed in `public/signup-result.mjs`. The first fix broke 4 tests because the agent had not run the whole suite.
+- Changed by hand: no code. I wrote the criteria, the always-ask list and the plan review, made every commit, and broke the rule by hand to prove the tests bite: with only the service checks commented out the tests still passed, because the trigger and UNIQUE keep the rule; with the error mapping commented out too, the AC-2/AC-17 and AC-3/AC-18 tests failed.
+
+## 2026-11-30 · Slice 3 so far (Claude Code)
+- Done and committed: migration 004 (`club_organizers`) and `createEvent` in the service, with its tests written first and shown failing (29 new tests failed against an empty stub, then passed).
+- Not done yet: steps 3–7 of `docs/plan-slice-3.md`. They continue before Exercise 4, together with the model feature.
+
+## 2026-11-30 · Exercise 3 with the chat assistant (Claude chat)
+- Goal: guidance through every step of Exercise 3.
+- Delegated: the wording of the prompts for Claude Code, a review of both plans and of the code before each approval, and drafts of the slice 2 criteria, the log entries and the architecture note, which I checked against the files.
+- Checkpoints: `npm test` and `git diff --staged --stat` before every commit; `node checks/ex3.mjs` at the end.
+- Went wrong: the self-check also asks for a test for every criterion in SPEC.md and for the model feature, which this feature does not cover.
+- Changed by hand: decided to stop slice 3 after step 2 and finish it, together with the model feature, before Exercise 4.
