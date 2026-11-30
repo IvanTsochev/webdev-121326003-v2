@@ -96,17 +96,17 @@ Club events.
 <!-- Filled in from Exercise 3 onward: each AC id, and the test that names it. -->
 | Criterion | Test |
 | --- | --- |
-| AC-1 |  |
-| AC-2 |  |
-| AC-3 |  |
-| AC-4 |  |
-| AC-16 |  |
-| AC-17 |  |
-| AC-18 |  |
-| AC-19 |  |
-| AC-20 |  |
-| AC-21 |  |
-| AC-22 |  |
+| AC-1 | `test/registrations.test.js`: "AC-1 a member who signs up for an event with free places gets 201 …" |
+| AC-2 | `test/registrations.test.js`: "AC-2 AC-17 a member who signs up for a full event gets 409 …"; `test/registrations.service.test.js`: "AC-2 AC-17 a member cannot sign up for an event with no free places" |
+| AC-3 | `test/registrations.test.js`: "AC-3 AC-18 a member who signs up for the same event a second time gets 409 …"; `test/registrations.service.test.js`: "AC-3 AC-18 a member cannot sign up twice for the same event" |
+| AC-4 | `test/registrations.test.js`: "AC-4 a member who cancels a sign-up gets 204 …"; `test/my-events.test.js`: "AC-4 /my-events sends a visitor without a session to /login with 302", "AC-4 /my-events gives a signed-in member the page with 200", "AC-4 Cancel sends DELETE /api/registrations/:id …" |
+| AC-16 | `test/registrations.test.js`: "AC-16 a visitor without a session who signs up gets 401 …", "AC-16 a visitor without a session who cancels a sign-up gets 401 …" |
+| AC-17 | the same tests as AC-2 |
+| AC-18 | the same tests as AC-3 |
+| AC-19 | `test/registrations.test.js`: "AC-19 a member who cancels another member's sign-up gets 403 …"; `test/registrations.service.test.js`: "AC-19 a member who cancels somebody else's sign-up is refused with forbidden …" |
+| AC-20 | `test/registrations.test.js`: "AC-20 cancelling a sign-up that does not exist answers 404", "AC-20 cancelling the same sign-up twice answers 404 the second time" |
+| AC-21 | `test/signup-result.test.js`: the five "AC-21 …" tests (success, 409, TypeError, HTML 401 from the proxy, 502/503/504); the visible part is checked by hand in the browser |
+| AC-22 | `test/mcp.test.js`: "AC-22 sign_up_for_event calls the same service function as the route …" |
 
 ## Spec vs result
 <!-- After the agent builds the slice: which criteria passed, which it missed or reinterpreted, and what you changed in this spec because of it. -->

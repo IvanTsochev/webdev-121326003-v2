@@ -47,6 +47,7 @@ that talks to the database directly is a second, unguarded way into your data: n
 - Every tool calls a service function; none touches the data layer or the database directly.
 - It carries a user, and enforces exactly the same authorization rules as the HTTP API.
 - Adding a tool means adding a row to the table in `SPEC.md` too.
+- `MCP_TOKEN` is a session token: sign in to the app and copy the value of the `sid` cookie (DevTools → Application → Cookies). It expires after 7 days. Keep it in a Codespaces secret, never in a file in git; without a valid one the club tools answer with `isError`.
 
 ## Tests and coverage
 - Every acceptance criterion in `SPEC.md` has an id like `AC-3`, and a test whose title contains that id.
