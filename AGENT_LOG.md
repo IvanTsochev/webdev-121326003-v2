@@ -200,3 +200,17 @@ ServiceError става `isError: true` със същото съобщение. 
 - Checkpoints: `npm test` and `git diff --staged --stat` before every commit; `node checks/ex3.mjs` at the end.
 - Went wrong: the self-check also asks for a test for every criterion in SPEC.md and for the model feature, which this feature does not cover.
 - Changed by hand: decided to stop slice 3 after step 2 and finish it, together with the model feature, before Exercise 4.
+## 2026-11-30 · Rest of Exercise 3, done by the chat assistant on its own (Claude chat, cloud session)
+- I asked Claude to finish Exercise 3 by itself. It worked in its own copy of the repository, not in my codespace, and pushed the commits to a branch for me to review.
+- Built, test first (each new test was run and seen failing before the code was written):
+  - `f97d920` service: organizers edit events of their own club (404 → 403 → 422) and see who signed up, names only (AC-6, AC-7).
+  - `3c97091` API: `GET /api/me/clubs`, `POST /api/events`, `PATCH /api/events/:id`, `GET /api/events/:id/registrations` (AC-5, AC-6, AC-7).
+  - `c275c78` sign out: `POST /api/logout` deletes the session row and the cookie, with a button on both pages (AC-15).
+  - `e844e28` model feature: a suggestion for the event form from a pasted announcement (AC-9). Gemini via `fetch`, 10 s timeout, the fallback note "Fill in the event yourself", every field re-checked with the same rules as the form, and tests that pass a fake client. The prompt holds only the announcement and today's date, and the log never holds the announcement.
+  - `7cbfec7` Google sign-in rule in the service, with migration `005_google_accounts.sql`: only a verified address is linked to an existing account, one account per Google id (AC-8).
+  - `fd0db08` MCP tool `list_registrations`, which calls the same service function as the route (AC-6), plus its row in the SPEC table.
+  - The last commits: the provider is named only in `src/services/announcement.js` (with a test for `MODEL_NAME`), and the Traceability table has a row for AC-5 … AC-15.
+- Checkpoints: `npm test` (161 pass), service coverage 100% lines/branches/functions, `src` 99% lines, `node checks/ex2.mjs` 32/32, `node checks/ex3.mjs` 18/18.
+- Not built yet, planned for Exercise 4: the organizer screens (event page with the sign-up list, create/edit form with the "Suggest from announcement" button) and the real Google redirect flow with its button. Until then AC-5, AC-6, AC-8 and AC-9 are covered at service and API level only.
+- Went wrong: none of the tests broke; the first version named the model in `src/app.js` too, which AGENTS.md does not allow, so it was moved into the service file.
+- My part still to do: read every commit before merging, run the app in the codespace, and be able to explain each rule at the defence.
