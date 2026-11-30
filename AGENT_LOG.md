@@ -110,3 +110,16 @@ ServiceError става `isError: true` със същото съобщение. 
 7. **MCP инструментите.** AC-22 в `test/mcp.test.js`: в база в паметта събитие 4 се запълва, `sign_up_for_event` връща `isError: true` и „This event is full“, редовете не се менят. Освен това: двата инструмента за четене, липсващ токен, и че `find_lecture` и `list_clubs` работят. Пускам `check.mjs`. Преди commit ти показвам текста за Traceability в `SPEC.md` и реда за `MCP_TOKEN` в `AGENTS.md` и ги записвам само след одобрението ти.
 
 Не пипам съществуващите файлове в `test/`. Не правя commit без твое разрешение за всяка стъпка.
+
+## Какво направи агентът без моя поръчка
+- Before I switched Claude Code to manual mode, it installed `dayjs` in auto mode without asking. I removed it with `npm uninstall dayjs` and added `.claude/settings.json` with `"defaultMode": "default"`.
+- The new trigger broke an existing test in `test/events.service.test.js`. The agent stopped and asked; it changed only the test's setup (an event created with limit 2, then lowered to 1), not the assert. Kept.
+- It wrote a temporary empty `signUp` so that the new service tests failed on their assertions and not on a missing module. Kept as a step; replaced by the real function.
+- It removed `starts_at` from `findById` in `src/data/events.js` once the "already started" rule was dropped. Kept.
+- It did not add `myRegistrationId` to `/api/events` as the plan said, because an existing test compares whole event objects; `/events` loads `/api/my/registrations` instead. Kept.
+- A full event's button is not disabled as the plan said: it reads "Full", but a click still reaches the server, which answers "This event is full". Kept, so the screen never decides the rule.
+- Its first fix for the Codespaces proxy treated every non-JSON answer as "unreachable" and broke 4 tests in `test/signup-result.test.js`, because it had not run the whole suite. After the refined rule, one test's input changed from 502 to 500 (expectation unchanged) and the new proxy tests were rewritten. Kept.
+- It added `GET /api/events/:id` and `test/event-by-id.test.js` for `find_event`. The endpoint was in the plan's table but not in its steps. Kept.
+- It ran its own checks outside the repository: a throwaway SQLite database in memory, and a second copy of the app on port 3123 with a database in `/tmp`, stopped with `pkill`. Nothing in the repository changed from these.
+- Several times it wrote whole test files through a shell command instead of the editor, so Claude Code warned about the command. I approved after reading the file content.
+- It proposed to commit after almost every step; I refused every time and made each commit myself.
