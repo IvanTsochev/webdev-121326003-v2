@@ -1,6 +1,7 @@
 // What an organizer may do with the events of their own club. Knows nothing about HTTP or MCP.
 const events = require('../data/events');
 const organizers = require('../data/organizers');
+const registrations = require('../data/registrations');
 const { ServiceError } = require('./errors');
 const { toEvent } = require('./events');
 
@@ -27,16 +28,38 @@ function startInstant(value, now) {
   return date.toISOString();
 }
 
+// A whole number of places from 1 to MAX_CAPACITY, or throws invalid_event.
+function capacityValue(value) {
+  if (!Number.isInteger(value) || value < 1 || value > MAX_CAPACITY) {
+    throw invalid(`The limit of places must be a whole number from 1 to ${MAX_CAPACITY}.`);
+  }
+  return value;
+}
+
 // The fields of a new event, cleaned up, or throws invalid_event for the first one that is wrong.
 function validateEvent(input, now) {
   const title = requiredText(input.title, 'title');
   const startsAt = startInstant(input.startsAt, now);
   const place = requiredText(input.place, 'place');
-  const { capacity } = input;
-  if (!Number.isInteger(capacity) || capacity < 1 || capacity > MAX_CAPACITY) {
-    throw invalid(`The limit of places must be a whole number from 1 to ${MAX_CAPACITY}.`);
-  }
+  const capacity = capacityValue(input.capacity);
   return { title, startsAt, place, capacity };
+}
+
+// Only the fields an edit sends, cleaned up. The limit may not go below the members already signed up.
+function validatePatch(patch, now, taken) {
+  if ('clubId' in patch) throw invalid('The club of an event cannot be changed.');
+  const clean = {};
+  if ('title' in patch) clean.title = requiredText(patch.title, 'title');
+  if ('startsAt' in patch) clean.startsAt = startInstant(patch.startsAt, now);
+  if ('place' in patch) clean.place = requiredText(patch.place, 'place');
+  if ('capacity' in patch) {
+    clean.capacity = capacityValue(patch.capacity);
+    if (clean.capacity < taken) {
+      throw invalid(`The limit cannot be lower than the ${taken} members already signed up.`);
+    }
+  }
+  if (Object.keys(clean).length === 0) throw invalid('Change at least one of the title, the start, the place or the limit.');
+  return clean;
 }
 
 function createOrganizerService(db, { now = () => new Date() } = {}) {
@@ -56,7 +79,36 @@ function createOrganizerService(db, { now = () => new Date() } = {}) {
     return toEvent(events.findById(db, id));
   }
 
-  return { createEvent };
+  // The event, or throws not_found. Who may touch it is decided from this row, never from the request.
+  function existingEvent(eventId) {
+    const row = events.findById(db, eventId);
+    if (!row) throw new ServiceError('not_found', 'There is no such event.');
+    return row;
+  }
+
+  // Changes an event of a club the user organises. Order: not_found, then forbidden, then
+  // invalid_event, so somebody else learns nothing from the validation.
+  function updateEvent(userId, eventId, patch) {
+    const row = existingEvent(eventId);
+    assertOrganizer(userId, row.club_id, 'You can only edit events of a club you organise.');
+    const clean = validatePatch(patch ?? {}, now(), row.taken);
+    events.update(db, eventId, clean);
+    return toEvent(events.findById(db, eventId));
+  }
+
+  // Who signed up for an event of a club the user organises: id and name only.
+  function listRegistrations(userId, eventId) {
+    const row = existingEvent(eventId);
+    assertOrganizer(userId, row.club_id, 'You can only see sign-ups of a club you organise.');
+    return registrations.listByEvent(db, eventId);
+  }
+
+  // The clubs the user organises; empty for a member.
+  function clubsOf(userId) {
+    return organizers.clubsOf(db, userId);
+  }
+
+  return { createEvent, updateEvent, listRegistrations, clubsOf };
 }
 
 module.exports = { createOrganizerService };

@@ -31,4 +31,14 @@ function listUpcomingByUser(db, userId, nowIso) {
   ).all(userId, nowIso);
 }
 
-module.exports = { findByEventAndUser, insert, findById, remove, listUpcomingByUser };
+// Who signed up for one event: the sign-up id and the member's name, never the email.
+function listByEvent(db, eventId) {
+  return db.prepare(
+    `SELECT r.id, u.name
+       FROM registrations r JOIN users u ON u.id = r.user_id
+      WHERE r.event_id = ?
+      ORDER BY u.name, r.id`,
+  ).all(eventId).map((r) => ({ id: r.id, name: r.name }));
+}
+
+module.exports = { findByEventAndUser, insert, findById, remove, listUpcomingByUser, listByEvent };
