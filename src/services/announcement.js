@@ -16,6 +16,7 @@ const FALLBACK_NOTE = 'Fill in the event yourself';
 const TIMEOUT_MS = 10_000;
 const MAX_ANNOUNCEMENT = 4000;
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
+const DEFAULT_MODEL = 'gemini-2.5-flash';
 
 // The real client: one HTTPS call to the Gemini API. Null without a key, so the app runs without one.
 function createGeminiClient({ apiKey, model, fetchFn }) {
@@ -37,6 +38,12 @@ function createGeminiClient({ apiKey, model, fetchFn }) {
       return body.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
     },
   };
+}
+
+// The client from the environment: GEMINI_API_KEY and MODEL_NAME. Null without a key, and the
+// app still works. This file is the only one that names the provider.
+function modelClientFromEnv(env, fetchFn) {
+  return createGeminiClient({ apiKey: env.GEMINI_API_KEY, model: env.MODEL_NAME || DEFAULT_MODEL, fetchFn });
 }
 
 function buildPrompt(announcement, today) {
@@ -133,4 +140,4 @@ function createAnnouncementService(db, {
   return { suggestEvent };
 }
 
-module.exports = { createAnnouncementService, createGeminiClient, FALLBACK_NOTE };
+module.exports = { createAnnouncementService, createGeminiClient, modelClientFromEnv, FALLBACK_NOTE };

@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openDatabase } = require('../src/data/db');
-const { createAnnouncementService, createGeminiClient, FALLBACK_NOTE } = require('../src/services/announcement');
+const { createAnnouncementService, createGeminiClient, modelClientFromEnv, FALLBACK_NOTE } = require('../src/services/announcement');
 const { ServiceError } = require('../src/services/errors');
 
 const MARIA = 1; // organises Chess Club
@@ -145,4 +145,14 @@ test('the real client is null without a key, sends the key in a header, and turn
 
   assert.equal(await client.generate('again', { signal }), '', 'an answer without text is empty, not a crash');
   await assert.rejects(client.generate('third', { signal }), /429/);
+});
+
+test('the client from the environment: none without a key, the default model unless MODEL_NAME says otherwise', async () => {
+  assert.equal(modelClientFromEnv({}, fetch), null);
+  const urls = [];
+  const fetchFn = async (url) => { urls.push(url); return { ok: true, status: 200, json: async () => ({}) }; };
+  await modelClientFromEnv({ GEMINI_API_KEY: 'k' }, fetchFn).generate('p', {});
+  await modelClientFromEnv({ GEMINI_API_KEY: 'k', MODEL_NAME: 'gemini-2.0-flash' }, fetchFn).generate('p', {});
+  assert.match(urls[0], /models\/gemini-2\.5-flash:generateContent$/);
+  assert.match(urls[1], /models\/gemini-2\.0-flash:generateContent$/);
 });

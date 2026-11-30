@@ -4,7 +4,7 @@ const { createAuthService } = require('./services/auth');
 const { createEventsService } = require('./services/events');
 const { createRegistrationsService } = require('./services/registrations');
 const { createOrganizerService } = require('./services/organizer');
-const { createAnnouncementService, createGeminiClient } = require('./services/announcement');
+const { createAnnouncementService, modelClientFromEnv } = require('./services/announcement');
 const { loadUser } = require('./routes/session');
 const { authRoutes } = require('./routes/auth');
 const { eventRoutes } = require('./routes/events');
@@ -13,16 +13,7 @@ const { organizerRoutes } = require('./routes/organizer');
 const { suggestionRoutes } = require('./routes/suggestion');
 const { pageRoutes, PUBLIC } = require('./routes/pages');
 
-// The model client from the environment: null without GEMINI_API_KEY, and the app still works.
-function modelClientFromEnv() {
-  return createGeminiClient({
-    apiKey: process.env.GEMINI_API_KEY,
-    model: process.env.MODEL_NAME || 'gemini-2.5-flash',
-    fetchFn: globalThis.fetch,
-  });
-}
-
-function createApp({ db, now, modelClient = modelClientFromEnv() } = {}) {
+function createApp({ db, now, modelClient = modelClientFromEnv(process.env, globalThis.fetch) } = {}) {
   const auth = createAuthService(db, { now });
   const eventsService = createEventsService(db, { now });
   const registrationsService = createRegistrationsService(db, { now });
