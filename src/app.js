@@ -3,16 +3,19 @@ const express = require('express');
 const { createAuthService } = require('./services/auth');
 const { createEventsService } = require('./services/events');
 const { createRegistrationsService } = require('./services/registrations');
+const { createOrganizerService } = require('./services/organizer');
 const { loadUser } = require('./routes/session');
 const { authRoutes } = require('./routes/auth');
 const { eventRoutes } = require('./routes/events');
 const { registrationRoutes } = require('./routes/registrations');
+const { organizerRoutes } = require('./routes/organizer');
 const { pageRoutes, PUBLIC } = require('./routes/pages');
 
 function createApp({ db, now } = {}) {
   const auth = createAuthService(db, { now });
   const eventsService = createEventsService(db, { now });
   const registrationsService = createRegistrationsService(db, { now });
+  const organizerService = createOrganizerService(db, { now });
   const app = express();
   app.disable('x-powered-by');
   // Codespaces and Render sit behind a proxy that terminates https.
@@ -26,6 +29,7 @@ function createApp({ db, now } = {}) {
   app.use(authRoutes(auth));
   app.use(eventRoutes(eventsService));
   app.use(registrationRoutes(registrationsService));
+  app.use(organizerRoutes(organizerService));
   app.use(pageRoutes());
 
   app.use('/api', (req, res) => res.status(404).json({ error: 'There is nothing at this address.' }));

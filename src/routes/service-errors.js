@@ -7,6 +7,7 @@ const STATUS = {
   wrong_credentials: 401,
   forbidden: 403,
   not_found: 404,
+  invalid_event: 422,
   event_full: 409,
   already_signed_up: 409,
 };
