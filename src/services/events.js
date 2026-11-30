@@ -31,4 +31,4 @@ function createEventsService(db, { now = () => new Date() } = {}) {
   return { listUpcoming, getEvent };
 }
 
-module.exports = { createEventsService };
+module.exports = { createEventsService, toEvent };

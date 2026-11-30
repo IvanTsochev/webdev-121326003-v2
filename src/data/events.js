@@ -25,4 +25,12 @@ function findById(db, id) {
   ).get(id);
 }
 
-module.exports = { listUpcoming, findById };
+// Adds one event and returns its id. `startsAt` is ISO 8601 in UTC.
+function insert(db, { clubId, title, startsAt, place, capacity }) {
+  const { lastInsertRowid } = db.prepare(
+    'INSERT INTO events (club_id, title, starts_at, place, capacity) VALUES (?, ?, ?, ?, ?)',
+  ).run(clubId, title, startsAt, place, capacity);
+  return Number(lastInsertRowid);
+}
+
+module.exports = { listUpcoming, findById, insert };
