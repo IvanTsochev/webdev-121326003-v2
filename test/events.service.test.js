@@ -44,8 +44,9 @@ test('AC-12 each event carries its club, title, date, place, limit and free plac
 });
 
 test('free places never go below zero, even if the rows say more people signed up than fit', () => {
-  const db = dbWith([{ id: 1, title: 'Overbooked', startsAt: '2027-03-05T09:00:00Z', capacity: 1 }]);
+  const db = dbWith([{ id: 1, title: 'Overbooked', startsAt: '2027-03-05T09:00:00Z', capacity: 2 }]);
   db.exec('INSERT INTO registrations (event_id, user_id) VALUES (1, 1), (1, 2)');
+  db.exec('UPDATE events SET capacity = 1 WHERE id = 1');
   assert.equal(createEventsService(db, { now: at(NOW) }).listUpcoming()[0].freePlaces, 0);
 });
 
