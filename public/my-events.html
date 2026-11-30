@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My events · Club Organiser</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/my-events.js" type="module"></script>
+</head>
+<body>
+  <main>
+    <nav class="page-nav" aria-label="Pages">
+      <a href="/events">Upcoming events</a>
+      <a href="/my-events" aria-current="page">My events</a>
+    </nav>
+    <h1>My events</h1>
+    <p id="mine-status" class="page-status" role="status"></p>
+    <section id="mine" aria-live="polite" aria-busy="true">
+      <p id="mine-loading" class="muted">Loading your sign-ups…</p>
+      <p id="mine-error" class="alert" role="alert" hidden></p>
+      <button id="mine-retry" class="button" type="button" hidden>Try again</button>
+      <div id="mine-empty" class="card" hidden>
+        <p><strong>You have not signed up for any upcoming events.</strong></p>
+        <p class="muted">Events you sign up for appear here, and you can cancel them from this page.</p>
+        <p><a id="mine-browse" href="/events">See upcoming events</a></p>
+      </div>
+      <ul id="mine-list" class="event-list" hidden></ul>
+    </section>
+  </main>
+</body>
+</html>

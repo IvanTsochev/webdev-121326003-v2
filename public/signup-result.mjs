@@ -22,6 +22,7 @@ export async function readAnswer(res) {
   const isJson = /^application\/json\b/i.test(res.headers?.get?.('content-type') ?? '');
   if (GATEWAY.has(res.status)) return { kind: 'unreachable' };
   if (res.status === 401) return { kind: isJson ? 'signed-out' : 'unreachable' };
+  if (res.status === 204) return { kind: 'ok', body: {} }; // done, and nothing to say: no body, no type
   if (!isJson) return { kind: 'error', body: {} };
   const body = await res.json().catch(() => ({}));
   return { kind: res.ok ? 'ok' : 'error', body };
@@ -50,5 +51,30 @@ export async function signUp(eventId, fetchFn = globalThis.fetch) {
       registrationId: answer.body.registration?.id,
     };
   }
+  return { kind: 'refused', text: answer.body.error || UNREADABLE };
+}
+
+// What the screen says after pressing "Cancel" on /my-events:
+//   { kind: 'cancelled', text }   204
+//   { kind: 'refused', text }     our server said no (403, 404, 500…)
+//   { kind: 'signed-out' }        401 from our server: the page goes to /login
+//   { kind: 'unreachable', text } no answer from our server at all
+export const CANCELLED = 'Sign-up cancelled';
+
+export async function cancelSignUp(registrationId, fetchFn = globalThis.fetch) {
+  let res;
+  try {
+    res = await fetchFn(`/api/registrations/${encodeURIComponent(registrationId)}`, {
+      method: 'DELETE',
+      headers: { Accept: 'application/json' },
+    });
+  } catch {
+    return { kind: 'unreachable', text: UNREACHABLE };
+  }
+
+  const answer = await readAnswer(res);
+  if (answer.kind === 'unreachable') return { kind: 'unreachable', text: UNREACHABLE };
+  if (answer.kind === 'signed-out') return { kind: 'signed-out' };
+  if (answer.kind === 'ok') return { kind: 'cancelled', text: CANCELLED };
   return { kind: 'refused', text: answer.body.error || UNREADABLE };
 }
