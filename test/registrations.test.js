@@ -108,3 +108,33 @@ test('My events lists only upcoming events the member signed up for', async () =
   app.db.prepare('INSERT INTO registrations (event_id, user_id) VALUES (5, 1)').run();
   assert.deepEqual(await myEventIds(), [1, 2]);
 });
+
+test('AC-16 a visitor without a session who signs up gets 401, the service is not reached and no row is added', async (t) => {
+  const eventsData = require('../src/data/events');
+  const findById = t.mock.method(eventsData, 'findById');
+  const before = app.db.prepare('SELECT COUNT(*) AS n FROM registrations').get().n;
+
+  const res = await fetch(`${app.url}/api/events/3/registrations`, { method: 'POST' });
+  assert.equal(res.status, 401);
+  assert.deepEqual(await res.json(), { error: 'Sign in to continue.' });
+  assert.equal(findById.mock.callCount(), 0, 'the service never looked the event up');
+  assert.equal(app.db.prepare('SELECT COUNT(*) AS n FROM registrations').get().n, before);
+});
+
+test('AC-16 a visitor without a session who cancels a sign-up gets 401 and the row stays', async () => {
+  const id = app.db.prepare('SELECT id FROM registrations WHERE event_id = 1 AND user_id = 1').get().id;
+
+  const res = await fetch(`${app.url}/api/registrations/${id}`, { method: 'DELETE' });
+  assert.equal(res.status, 401);
+  assert.equal(app.db.prepare('SELECT COUNT(*) AS n FROM registrations WHERE id = ?').get(id).n, 1);
+});
+
+test('AC-19 a member who cancels another member\'s sign-up gets 403 and that row stays in registrations', async () => {
+  // Maria is signed in; the seeded sign-up for event 4 is Georgi's (user 2).
+  const georgis = app.db.prepare('SELECT id FROM registrations WHERE event_id = 4 AND user_id = 2').get().id;
+
+  const res = await cancel(georgis);
+  assert.equal(res.status, 403);
+  assert.deepEqual(await res.json(), { error: 'You can only cancel your own sign-up.' });
+  assert.equal(app.db.prepare('SELECT COUNT(*) AS n FROM registrations WHERE id = ?').get(georgis).n, 1);
+});

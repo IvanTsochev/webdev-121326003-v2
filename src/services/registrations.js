@@ -7,6 +7,7 @@ const NOT_FOUND = () => new ServiceError('not_found', 'There is no such event.')
 const FULL = () => new ServiceError('event_full', 'This event is full');
 const ALREADY = () => new ServiceError('already_signed_up', 'You are already signed up');
 const NO_REGISTRATION = () => new ServiceError('not_found', 'There is no such sign-up.');
+const NOT_YOURS = () => new ServiceError('forbidden', 'You can only cancel your own sign-up.');
 
 function createRegistrationsService(db, { now = () => new Date() } = {}) {
   // Signs `userId` up for `eventId`. Returns { registration, freePlaces } or throws a ServiceError.
@@ -31,11 +32,11 @@ function createRegistrationsService(db, { now = () => new Date() } = {}) {
     }
   }
 
-  // Cancels one of `userId`'s own sign-ups. Until the ownership check of the next step, a sign-up
-  // of somebody else is treated as not found, so it can never be deleted here.
+  // Cancels one of `userId`'s own sign-ups. Somebody else's sign-up is refused and stays.
   function cancel(userId, registrationId) {
     const row = registrations.findById(db, registrationId);
-    if (!row || row.user_id !== userId) throw NO_REGISTRATION();
+    if (!row) throw NO_REGISTRATION();
+    if (row.user_id !== userId) throw NOT_YOURS();
     registrations.remove(db, row.id);
   }
 

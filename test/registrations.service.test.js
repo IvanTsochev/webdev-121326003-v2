@@ -101,3 +101,15 @@ test('any other database error is passed on unchanged and the transaction is rol
   assert.equal(db.isTransaction, false, 'no transaction is left open');
   assert.equal(countFor(db, 3), 0);
 });
+
+test('AC-19 a member who cancels somebody else\'s sign-up is refused with forbidden and the row stays', () => {
+  const db = openDatabase(':memory:');
+  // Seed: Georgi (user 2) is signed up for event 4.
+  const georgis = db.prepare('SELECT id FROM registrations WHERE event_id = 4 AND user_id = 2').get().id;
+
+  assert.throws(
+    () => createRegistrationsService(db).cancel(1, georgis),
+    (err) => err instanceof ServiceError && err.code === 'forbidden',
+  );
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM registrations WHERE id = ?').get(georgis).n, 1);
+});
