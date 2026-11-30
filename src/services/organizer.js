@@ -111,4 +111,5 @@ function createOrganizerService(db, { now = () => new Date() } = {}) {
   return { createEvent, updateEvent, listRegistrations, clubsOf };
 }
 
-module.exports = { createOrganizerService };
+// The same checks are used for a suggestion from the model, before anybody sees it.
+module.exports = { createOrganizerService, fields: { requiredText, startInstant, capacityValue } };
