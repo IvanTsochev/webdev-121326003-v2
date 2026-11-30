@@ -14,4 +14,14 @@ function listUpcoming(db, nowIso) {
   ).all(nowIso);
 }
 
-module.exports = { listUpcoming };
+// One event with how many members are signed up for it, or undefined.
+function findById(db, id) {
+  return db.prepare(
+    `SELECT e.id, e.capacity,
+            (SELECT COUNT(*) FROM registrations r WHERE r.event_id = e.id) AS taken
+       FROM events e
+      WHERE e.id = ?`,
+  ).get(id);
+}
+
+module.exports = { listUpcoming, findById };
