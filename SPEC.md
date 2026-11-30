@@ -60,6 +60,15 @@ Club events.
 ## Architecture
 <!-- Exercise 3. One request traced through every layer, naming the file for each one,
      plus one place where your own code does not match this layering. -->
+One request, `POST /api/events/:id/registrations` (a member presses "Sign up"), through every layer:
+
+1. `src/app.js` mounts the routes. `requireApiUser` in `src/routes/session.js` reads the `sid` cookie; with no valid session the answer is 401 and the service is never called.
+2. `src/routes/registrations.js` reads the event id from the path and the user from the session, calls `registrationsService.signUp(req.user.id, eventId)` and answers 201 with `{ registration, freePlaces, message }`. It holds no rule.
+3. `src/services/registrations.js` holds the rules: no such event (404), already signed up (409), no free places (409). It throws `ServiceError` from `src/services/errors.js`, which knows a code but not HTTP; `src/routes/service-errors.js` turns that code into a status and `{ "error": "..." }`.
+4. `src/data/events.js` (`findById`) and `src/data/registrations.js` (`findByEventAndUser`, `insert`) are the only places with queries for these tables. The trigger and the UNIQUE index from `migrations/003_registrations_guard.sql` keep the same rules in the database itself.
+5. Back in the browser: `public/signup-result.mjs` (`signUp`) makes the REST request and turns any answer into `signed-up`, `refused`, `signed-out` or `unreachable`; `public/events.js` keeps the loaded events and my sign-ups as the page's state and redraws the card; `public/events.html` is the view it draws into.
+
+Where the code does not match its own layering: `src/services/registrations.js` runs `BEGIN IMMEDIATE`, `COMMIT` and `ROLLBACK` itself, so SQL text lives outside `src/data/`. I kept it because the transaction has to wrap both the check and the insert, which are two separate data functions; a small transaction helper in `src/data/` would fix it.
 
 ## Acceptance criteria
 <!-- Every criterion carries an id. A test proves it by naming that id in its title, for example
