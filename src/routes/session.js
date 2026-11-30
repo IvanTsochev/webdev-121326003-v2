@@ -16,10 +16,15 @@ function parseCookies(header = '') {
   return out;
 }
 
+// The session token from the request's cookie, or undefined.
+function sessionToken(req) {
+  return parseCookies(req.headers.cookie)[COOKIE];
+}
+
 // Sets req.user to the signed-in user, or null.
 function loadUser(auth) {
   return (req, res, next) => {
-    req.user = auth.userForSession(parseCookies(req.headers.cookie)[COOKIE]);
+    req.user = auth.userForSession(sessionToken(req));
     next();
   };
 }
@@ -46,4 +51,8 @@ function setSessionCookie(req, res, token, expiresAt) {
   });
 }
 
-module.exports = { parseCookies, loadUser, requirePageUser, requireApiUser, setSessionCookie };
+function clearSessionCookie(req, res) {
+  res.clearCookie(COOKIE, { httpOnly: true, sameSite: 'lax', secure: req.secure, path: '/' });
+}
+
+module.exports = { parseCookies, sessionToken, loadUser, requirePageUser, requireApiUser, setSessionCookie, clearSessionCookie };

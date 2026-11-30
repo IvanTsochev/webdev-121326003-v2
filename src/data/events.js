@@ -33,4 +33,14 @@ function insert(db, { clubId, title, startsAt, place, capacity }) {
   return Number(lastInsertRowid);
 }
 
-module.exports = { listUpcoming, findById, insert };
+// Changes the fields that are given and leaves the others as they are.
+function update(db, id, { title = null, startsAt = null, place = null, capacity = null }) {
+  db.prepare(
+    `UPDATE events
+        SET title = COALESCE(?, title), starts_at = COALESCE(?, starts_at),
+            place = COALESCE(?, place), capacity = COALESCE(?, capacity)
+      WHERE id = ?`,
+  ).run(title, startsAt, place, capacity, id);
+}
+
+module.exports = { listUpcoming, findById, insert, update };

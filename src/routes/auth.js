@@ -1,7 +1,8 @@
 // POST /api/login: email and password in, a session cookie out.
+// POST /api/logout: the session ends on the server and the cookie is cleared.
 const express = require('express');
 const { ServiceError } = require('../services/errors');
-const { setSessionCookie } = require('./session');
+const { setSessionCookie, clearSessionCookie, sessionToken } = require('./session');
 
 const STATUS = { invalid_input: 400, wrong_credentials: 401 };
 
@@ -20,6 +21,12 @@ function authRoutes(auth) {
       }
       next(err);
     }
+  });
+
+  router.post('/api/logout', (req, res) => {
+    auth.logout(sessionToken(req));
+    clearSessionCookie(req, res);
+    res.status(204).end();
   });
 
   return router;

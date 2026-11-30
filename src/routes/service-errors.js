@@ -6,9 +6,12 @@ const STATUS = {
   invalid_input: 400,
   wrong_credentials: 401,
   forbidden: 403,
+  unverified_email: 403,
   not_found: 404,
+  invalid_event: 422,
   event_full: 409,
   already_signed_up: 409,
+  account_conflict: 409,
 };
 
 function sendServiceError(err, res, next) {

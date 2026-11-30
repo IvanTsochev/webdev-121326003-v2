@@ -1,0 +1,43 @@
+// The organizer's API. Each handler reads the request, calls the organizer service and turns
+// the result or its ServiceError into a status code. Who may do what is decided in the service.
+const express = require('express');
+const { requireApiUser } = require('./session');
+const { sendServiceError } = require('./service-errors');
+
+function organizerRoutes(organizer) {
+  const router = express.Router();
+
+  router.get('/api/me/clubs', requireApiUser, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ clubs: organizer.clubsOf(req.user.id) });
+  });
+
+  router.post('/api/events', requireApiUser, express.json(), (req, res, next) => {
+    try {
+      res.status(201).json({ event: organizer.createEvent(req.user.id, req.body) });
+    } catch (err) {
+      sendServiceError(err, res, next);
+    }
+  });
+
+  router.patch('/api/events/:id', requireApiUser, express.json(), (req, res, next) => {
+    try {
+      res.json({ event: organizer.updateEvent(req.user.id, Number(req.params.id), req.body) });
+    } catch (err) {
+      sendServiceError(err, res, next);
+    }
+  });
+
+  router.get('/api/events/:id/registrations', requireApiUser, (req, res, next) => {
+    try {
+      res.set('Cache-Control', 'no-store');
+      res.json({ registrations: organizer.listRegistrations(req.user.id, Number(req.params.id)) });
+    } catch (err) {
+      sendServiceError(err, res, next);
+    }
+  });
+
+  return router;
+}
+
+module.exports = { organizerRoutes };

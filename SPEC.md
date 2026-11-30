@@ -109,6 +109,17 @@ Where the code does not match its own layering: `src/services/registrations.js` 
 | AC-2 | `test/registrations.test.js`: "AC-2 AC-17 a member who signs up for a full event gets 409 …"; `test/registrations.service.test.js`: "AC-2 AC-17 a member cannot sign up for an event with no free places" |
 | AC-3 | `test/registrations.test.js`: "AC-3 AC-18 a member who signs up for the same event a second time gets 409 …"; `test/registrations.service.test.js`: "AC-3 AC-18 a member cannot sign up twice for the same event" |
 | AC-4 | `test/registrations.test.js`: "AC-4 a member who cancels a sign-up gets 204 …"; `test/my-events.test.js`: "AC-4 /my-events sends a visitor without a session to /login with 302", "AC-4 /my-events gives a signed-in member the page with 200", "AC-4 Cancel sends DELETE /api/registrations/:id …" |
+| AC-5 | `test/organizer.service.test.js`: "AC-5 an organizer creates an event of their own club …"; `test/organizer.test.js`: "AC-5 POST /api/events gives the organizer 201 …", "AC-5 POST /api/events for another club's event is 403 …". The form screen is not built yet. |
+| AC-6 | `test/organizer-edit.service.test.js`: "AC-6 an organizer gets the sign-ups …"; `test/organizer.test.js`: "AC-6 GET /api/events/:id/registrations gives the organizer 200 …"; `test/mcp-organizer.test.js`: "AC-6 list_registrations calls the same service function as the route …". The event screen is not built yet. |
+| AC-7 | `test/organizer-edit.service.test.js`: "AC-7 an organizer who edits an event of another club is refused …"; `test/organizer.test.js`: "AC-7 PATCH of another club's event is 403 …" |
+| AC-8 | `test/google-linking.service.test.js`: the four "AC-8 …" tests (link a verified address, match on the Google id, never link an unverified address, letter case). The rule is tested in the service; the Google redirect flow comes in Exercise 4. |
+| AC-9 | `test/announcement.service.test.js`: "AC-9 with no key …", "AC-9 a model that never answers is cut off after the timeout …", "AC-9 a 429 from the model …"; `test/announcement.test.js`: "AC-9 when the model does not answer, the organizer gets 200 with no suggestion …". The form that shows the note is not built yet. |
+| AC-10 | `test/auth.test.js`: the four "AC-10 …" tests; `test/events.test.js` |
+| AC-11 | `test/auth.test.js`: the three "AC-11 …" tests; `test/auth.service.test.js` |
+| AC-12 | `test/events.test.js`: "AC-12 after signing in with a seeded account …"; `test/events.service.test.js` |
+| AC-13 | `test/events.test.js`: "AC-13 an event whose date is in the past is not shown on /events"; `test/events.service.test.js` |
+| AC-14 | `test/events.test.js`: "AC-14 deleting one event row in the database and reloading /events removes that event" |
+| AC-15 | `test/sign-out.test.js`: the three "AC-15 …" tests |
 | AC-16 | `test/registrations.test.js`: "AC-16 a visitor without a session who signs up gets 401 …", "AC-16 a visitor without a session who cancels a sign-up gets 401 …" |
 | AC-17 | the same tests as AC-2 |
 | AC-18 | the same tests as AC-3 |

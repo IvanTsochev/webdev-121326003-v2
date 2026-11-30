@@ -72,6 +72,15 @@ const tools = [
       required: ['id'],
     },
   },
+  {
+    name: 'list_registrations',
+    description: 'Lists the names of the members signed up for one event of a club the current user organises. Use it when an organizer asks who is coming. Refuses for an event of another club. Returns one name per line.',
+    inputSchema: {
+      type: 'object',
+      properties: { id: { type: 'integer', description: 'Event id, as list_upcoming_events shows it' } },
+      required: ['id'],
+    },
+  },
 ];
 
 // The club tools: each one is a service call and a sentence. `user` is the signed-in user.
@@ -87,11 +96,15 @@ const clubTools = {
     const { freePlaces } = registrations.signUp(user.id, args.id);
     return `You are signed up for event #${args.id}. ${freePlaces} place(s) left.`;
   },
+  list_registrations({ organizer }, user, args) {
+    const names = organizer.listRegistrations(user.id, args.id).map((r) => r.name);
+    return names.length ? names.join('\n') : 'Nobody has signed up for this event yet.';
+  },
 };
-const NEEDS_ID = new Set(['find_event', 'sign_up_for_event']);
+const NEEDS_ID = new Set(['find_event', 'sign_up_for_event', 'list_registrations']);
 
 // Builds the message handler.
-//   services: { events, registrations } from src/services/, or null when the database could not be opened
+//   services: { events, registrations, organizer } from src/services/, or null when the database could not be opened
 //   currentUser: () => the user behind MCP_TOKEN, or null; asked on every call, so an expired session stops working
 function createHandler({ services, currentUser, log = (line) => console.error(line) }) {
   function callClubTool(id, name, args) {
@@ -160,10 +173,15 @@ function openServices() {
   const { createAuthService } = require('../src/services/auth');
   const { createEventsService } = require('../src/services/events');
   const { createRegistrationsService } = require('../src/services/registrations');
+  const { createOrganizerService } = require('../src/services/organizer');
   const db = openDatabase();
   const auth = createAuthService(db);
   return {
-    services: { events: createEventsService(db), registrations: createRegistrationsService(db) },
+    services: {
+      events: createEventsService(db),
+      registrations: createRegistrationsService(db),
+      organizer: createOrganizerService(db),
+    },
     currentUser: () => auth.userForSession(process.env.MCP_TOKEN),
   };
 }

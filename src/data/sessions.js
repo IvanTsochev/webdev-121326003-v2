@@ -14,4 +14,8 @@ function findUser(db, tokenHash, nowIso) {
   ).get(tokenHash, nowIso);
 }
 
-module.exports = { create, findUser };
+function remove(db, tokenHash) {
+  db.prepare('DELETE FROM sessions WHERE token = ?').run(tokenHash);
+}
+
+module.exports = { create, findUser, remove };

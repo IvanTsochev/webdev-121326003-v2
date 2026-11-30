@@ -6,13 +6,16 @@
   <title>My events · Club Organiser</title>
   <link rel="stylesheet" href="/styles.css">
   <script src="/my-events.js" type="module"></script>
+  <script src="/sign-out.js" type="module"></script>
 </head>
 <body>
   <main>
     <nav class="page-nav" aria-label="Pages">
       <a href="/events">Upcoming events</a>
       <a href="/my-events" aria-current="page">My events</a>
+      <button id="sign-out" class="button button-secondary" type="button">Sign out</button>
     </nav>
+    <p id="sign-out-error" class="alert" role="alert" hidden></p>
     <h1>My events</h1>
     <p id="mine-status" class="page-status" role="status"></p>
     <section id="mine" aria-live="polite" aria-busy="true">
