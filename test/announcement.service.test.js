@@ -2,9 +2,9 @@
 // Three cases matter: a good answer that is used, nonsense that is rejected, and no answer at all.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { openDatabase } = require('../src/data/db');
 const { createAnnouncementService, createGeminiClient, modelClientFromEnv, FALLBACK_NOTE } = require('../src/services/announcement');
 const { ServiceError } = require('../src/services/errors');
+const { openTestDatabase } = require('./helpers');
 
 const MARIA = 1; // organises Chess Club
 const NOW = new Date('2027-01-10T12:00:00Z');
@@ -21,11 +21,11 @@ const fakeClient = (answer) => {
   };
 };
 
-function setup(client, extra = {}) {
-  const db = openDatabase(':memory:');
+async function setup(client, extra = {}) {
+  const db = await openTestDatabase();
   const logged = [];
   const service = createAnnouncementService(db, { client, now: () => NOW, timeoutMs: 20, log: (l) => logged.push(l), ...extra });
-  const events = () => db.prepare('SELECT COUNT(*) AS n FROM events').get().n;
+  const events = async () => (await db.one('SELECT COUNT(*)::int AS n FROM events')).n;
   return { db, service, logged, events };
 }
 
@@ -40,11 +40,11 @@ async function rejectsCode(promise, code) {
 const fallback = { suggestion: null, note: FALLBACK_NOTE };
 
 test('AC-9 with no key there is no model call: no suggestion, the note "Fill in the event yourself", and nothing saved', async () => {
-  const { service, events } = setup(null);
-  const before = events();
+  const { service, events } = await setup(null);
+  const before = (await events());
   assert.deepEqual(await service.suggestEvent(MARIA, POST), fallback);
   assert.equal(FALLBACK_NOTE, 'Fill in the event yourself');
-  assert.equal(events(), before);
+  assert.equal((await events()), before);
 });
 
 test('AC-9 a model that never answers is cut off after the timeout and the fallback is used', async () => {
@@ -53,18 +53,18 @@ test('AC-9 a model that never answers is cut off after the timeout and the fallb
     signal = options.signal;
     return new Promise(() => {}); // never settles, as a provider that hangs
   });
-  const { service, logged, events } = setup(client);
-  const before = events();
+  const { service, logged, events } = await setup(client);
+  const before = (await events());
 
   assert.deepEqual(await service.suggestEvent(MARIA, POST), fallback);
   assert.equal(signal.aborted, true, 'the request is aborted, not left running');
   assert.match(logged[0], /TimeoutError/);
-  assert.equal(events(), before);
+  assert.equal((await events()), before);
 });
 
 test('AC-9 a 429 from the model gives the fallback, and the log never contains the announcement', async () => {
   const client = { async generate() { throw new Error('the model answered 429'); } };
-  const { service, logged } = setup(client);
+  const { service, logged } = await setup(client);
   assert.deepEqual(await service.suggestEvent(MARIA, POST), fallback);
   assert.match(logged[0], /429/);
   assert.ok(!logged[0].includes('Rapid night'), 'what the organizer pasted stays out of the log');
@@ -72,31 +72,31 @@ test('AC-9 a 429 from the model gives the fallback, and the log never contains t
 
 test('a good answer is used: every field is checked and the start is stored in UTC, but nothing is saved', async () => {
   const client = fakeClient('{"title":" Rapid night ","startsAt":"2027-01-20T19:00:00+02:00","place":"Room 1234","capacity":12}');
-  const { service, events } = setup(client);
-  const before = events();
+  const { service, events } = await setup(client);
+  const before = (await events());
 
   assert.deepEqual(await service.suggestEvent(MARIA, POST), {
     suggestion: { title: 'Rapid night', startsAt: '2027-01-20T17:00:00.000Z', place: 'Room 1234', capacity: 12 },
     note: null,
   });
-  assert.equal(events(), before, 'a suggestion only fills the form; the organizer presses Save');
+  assert.equal((await events()), before, 'a suggestion only fills the form; the organizer presses Save');
 });
 
 test('nonsense is rejected: a field that does not hold up is dropped, and an answer with nothing usable is the fallback', async () => {
   const partial = fakeClient('{"title":"Rapid night","startsAt":"2020-01-01T10:00:00Z","capacity":-3}');
-  assert.deepEqual(await setup(partial).service.suggestEvent(MARIA, POST), {
+  assert.deepEqual(await (await setup(partial)).service.suggestEvent(MARIA, POST), {
     suggestion: { title: 'Rapid night' }, // the past date and the negative limit are dropped; there was no place
     note: null,
   });
 
   for (const answer of ['not json at all', '[1, 2]', 'null', '42', '{"title":"","capacity":0}', '{}']) {
-    assert.deepEqual(await setup(fakeClient(answer)).service.suggestEvent(MARIA, POST), fallback, answer);
+    assert.deepEqual(await (await setup(fakeClient(answer))).service.suggestEvent(MARIA, POST), fallback, answer);
   }
 });
 
 test('the prompt carries the announcement and today, and nothing about any member', async () => {
   const client = fakeClient('{}');
-  await setup(client).service.suggestEvent(MARIA, `  ${POST}  `);
+  await (await setup(client)).service.suggestEvent(MARIA, `  ${POST}  `);
   const { prompt } = client.calls[0];
   assert.ok(prompt.includes(POST));
   assert.ok(prompt.includes('2027-01-10T12:00:00.000Z'));
@@ -105,8 +105,8 @@ test('the prompt carries the announcement and today, and nothing about any membe
 
 test('only an organizer may ask, and the text must be there and not too long; the model is not called otherwise', async () => {
   const client = fakeClient('{}');
-  const { db, service } = setup(client);
-  db.prepare("INSERT INTO users (id, email, password_hash, name) VALUES (3, 'member@example.com', 'x', 'Member')").run();
+  const { db, service } = await setup(client);
+  (await db.query("INSERT INTO users (id, email, password_hash, name) VALUES (3, 'member@example.com', 'x', 'Member')"));
 
   await rejectsCode(service.suggestEvent(3, POST), 'forbidden');
   await rejectsCode(service.suggestEvent(MARIA, '   '), 'invalid_event');
@@ -117,7 +117,7 @@ test('only an organizer may ask, and the text must be there and not too long; th
 
 test('without a clock, a timeout or a log the service uses the real ones', async (t) => {
   t.mock.method(console, 'error', () => {});
-  const db = openDatabase(':memory:');
+  const db = await openTestDatabase();
   const client = { async generate() { throw new Error('the model answered 503'); } };
   assert.deepEqual(await createAnnouncementService(db, { client }).suggestEvent(MARIA, POST), fallback);
   assert.match(console.error.mock.calls[0].arguments[0], /503/);

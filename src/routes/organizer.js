@@ -7,31 +7,31 @@ const { sendServiceError } = require('./service-errors');
 function organizerRoutes(organizer) {
   const router = express.Router();
 
-  router.get('/api/me/clubs', requireApiUser, (req, res) => {
+  router.get('/api/me/clubs', requireApiUser, async (req, res) => {
     res.set('Cache-Control', 'no-store');
-    res.json({ clubs: organizer.clubsOf(req.user.id) });
+    res.json({ clubs: await organizer.clubsOf(req.user.id) });
   });
 
-  router.post('/api/events', requireApiUser, express.json(), (req, res, next) => {
+  router.post('/api/events', requireApiUser, express.json(), async (req, res, next) => {
     try {
-      res.status(201).json({ event: organizer.createEvent(req.user.id, req.body) });
+      res.status(201).json({ event: await organizer.createEvent(req.user.id, req.body) });
     } catch (err) {
       sendServiceError(err, res, next);
     }
   });
 
-  router.patch('/api/events/:id', requireApiUser, express.json(), (req, res, next) => {
+  router.patch('/api/events/:id', requireApiUser, express.json(), async (req, res, next) => {
     try {
-      res.json({ event: organizer.updateEvent(req.user.id, Number(req.params.id), req.body) });
+      res.json({ event: await organizer.updateEvent(req.user.id, Number(req.params.id), req.body) });
     } catch (err) {
       sendServiceError(err, res, next);
     }
   });
 
-  router.get('/api/events/:id/registrations', requireApiUser, (req, res, next) => {
+  router.get('/api/events/:id/registrations', requireApiUser, async (req, res, next) => {
     try {
       res.set('Cache-Control', 'no-store');
-      res.json({ registrations: organizer.listRegistrations(req.user.id, Number(req.params.id)) });
+      res.json({ registrations: await organizer.listRegistrations(req.user.id, Number(req.params.id)) });
     } catch (err) {
       sendServiceError(err, res, next);
     }

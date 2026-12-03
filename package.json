@@ -25,9 +25,13 @@
   "homepage": "https://github.com/IvanTsochev/webdev-121326003-v2#readme",
   "dependencies": {
     "bcryptjs": "^3.0.3",
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "pg": "^8.23.1"
   },
   "engines": {
     "node": ">=22.13"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1"
   }
 }

@@ -7,17 +7,17 @@ let app;
 test.beforeEach(async () => { app = await startApp(); });
 test.afterEach(async () => { await app.close(); });
 
-const sessionCount = () => app.db.prepare('SELECT COUNT(*) AS n FROM sessions').get().n;
+const sessionCount = async () => (await app.db.one('SELECT COUNT(*)::int AS n FROM sessions')).n;
 const signOut = (cookie) => fetch(`${app.url}/api/logout`, { method: 'POST', headers: cookie ? { cookie } : {} });
 
 test('AC-15 a signed-in user who signs out gets 204, the session row is gone, and /events then redirects to /login', async () => {
   const { cookie } = await signIn(app.url);
-  assert.equal(sessionCount(), 1);
+  assert.equal(await sessionCount(), 1);
 
   const res = await signOut(cookie);
   assert.equal(res.status, 204);
   assert.match(res.headers.get('set-cookie') ?? '', /^sid=;.*Expires=Thu, 01 Jan 1970/, 'the browser is told to forget the cookie');
-  assert.equal(sessionCount(), 0);
+  assert.equal(await sessionCount(), 0);
 
   // The old cookie no longer works anywhere, even if the browser kept it.
   const page = await fetch(`${app.url}/events`, { redirect: 'manual', headers: { cookie } });
@@ -30,7 +30,7 @@ test('AC-15 signing out without a session is 204 and changes nothing', async () 
   await signIn(app.url);
   assert.equal((await signOut()).status, 204);
   assert.equal((await signOut('sid=made-up-token')).status, 204);
-  assert.equal(sessionCount(), 1, "somebody else's session is untouched");
+  assert.equal(await sessionCount(), 1, "somebody else's session is untouched");
 });
 
 test('AC-15 the /events and /my-events pages have a Sign out button', async () => {

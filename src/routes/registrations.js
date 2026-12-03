@@ -7,27 +7,27 @@ const { sendServiceError } = require('./service-errors');
 function registrationRoutes(registrationsService) {
   const router = express.Router();
 
-  router.post('/api/events/:id/registrations', requireApiUser, (req, res, next) => {
+  router.post('/api/events/:id/registrations', requireApiUser, async (req, res, next) => {
     try {
-      const { registration, freePlaces } = registrationsService.signUp(req.user.id, Number(req.params.id));
+      const { registration, freePlaces } = await registrationsService.signUp(req.user.id, Number(req.params.id));
       res.status(201).json({ registration, freePlaces, message: 'You are signed up' });
     } catch (err) {
       sendServiceError(err, res, next);
     }
   });
 
-  router.delete('/api/registrations/:id', requireApiUser, (req, res, next) => {
+  router.delete('/api/registrations/:id', requireApiUser, async (req, res, next) => {
     try {
-      registrationsService.cancel(req.user.id, Number(req.params.id));
+      await registrationsService.cancel(req.user.id, Number(req.params.id));
       res.status(204).end();
     } catch (err) {
       sendServiceError(err, res, next);
     }
   });
 
-  router.get('/api/my/registrations', requireApiUser, (req, res) => {
+  router.get('/api/my/registrations', requireApiUser, async (req, res) => {
     res.set('Cache-Control', 'no-store');
-    res.json({ registrations: registrationsService.listMine(req.user.id) });
+    res.json({ registrations: await registrationsService.listMine(req.user.id) });
   });
 
   return router;

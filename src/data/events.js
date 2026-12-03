@@ -1,46 +1,42 @@
 // SQL for the events table.
+const { isId } = require('./db');
 
-// Events that start at `nowIso` or later, soonest first, with their club and how many
-// members are signed up. julianday() compares instants, so '...18:00:00Z' and
-// '...18:00:00.000Z' are the same moment.
-function listUpcoming(db, nowIso) {
-  return db.prepare(
-    `SELECT e.id, e.title, e.starts_at, e.place, e.capacity,
+// An event with its club and how many members are signed up for it.
+const EVENT = `SELECT e.id, e.title, e.starts_at, e.place, e.capacity,
             c.id AS club_id, c.name AS club_name,
-            (SELECT COUNT(*) FROM registrations r WHERE r.event_id = e.id) AS taken
-       FROM events e JOIN clubs c ON c.id = e.club_id
-      WHERE julianday(e.starts_at) >= julianday(?)
-      ORDER BY julianday(e.starts_at), e.id`,
-  ).all(nowIso);
+            (SELECT COUNT(*)::int FROM registrations r WHERE r.event_id = e.id) AS taken
+       FROM events e JOIN clubs c ON c.id = e.club_id`;
+
+// Events that start at `nowIso` or later, soonest first.
+function listUpcoming(db, nowIso) {
+  return db.query(`${EVENT} WHERE e.starts_at >= $1 ORDER BY e.starts_at, e.id`, [nowIso]);
 }
 
-// One event with its club and how many members are signed up for it, or undefined.
-function findById(db, id) {
-  return db.prepare(
-    `SELECT e.id, e.title, e.starts_at, e.place, e.capacity,
-            c.id AS club_id, c.name AS club_name,
-            (SELECT COUNT(*) FROM registrations r WHERE r.event_id = e.id) AS taken
-       FROM events e JOIN clubs c ON c.id = e.club_id
-      WHERE e.id = ?`,
-  ).get(id);
+// One event, or undefined. With `forUpdate` the event row stays locked until the transaction
+// ends, so two sign-ups for the same event take turns instead of both seeing the last place.
+async function findById(db, id, { forUpdate = false } = {}) {
+  if (!isId(id)) return undefined;
+  return db.one(`${EVENT} WHERE e.id = $1${forUpdate ? ' FOR UPDATE OF e' : ''}`, [id]);
 }
 
 // Adds one event and returns its id. `startsAt` is ISO 8601 in UTC.
-function insert(db, { clubId, title, startsAt, place, capacity }) {
-  const { lastInsertRowid } = db.prepare(
-    'INSERT INTO events (club_id, title, starts_at, place, capacity) VALUES (?, ?, ?, ?, ?)',
-  ).run(clubId, title, startsAt, place, capacity);
-  return Number(lastInsertRowid);
+async function insert(db, { clubId, title, startsAt, place, capacity }) {
+  const row = await db.one(
+    'INSERT INTO events (club_id, title, starts_at, place, capacity) VALUES ($1, $2, $3, $4, $5) RETURNING id',
+    [clubId, title, startsAt, place, capacity],
+  );
+  return row.id;
 }
 
 // Changes the fields that are given and leaves the others as they are.
-function update(db, id, { title = null, startsAt = null, place = null, capacity = null }) {
-  db.prepare(
+async function update(db, id, { title = null, startsAt = null, place = null, capacity = null }) {
+  await db.query(
     `UPDATE events
-        SET title = COALESCE(?, title), starts_at = COALESCE(?, starts_at),
-            place = COALESCE(?, place), capacity = COALESCE(?, capacity)
-      WHERE id = ?`,
-  ).run(title, startsAt, place, capacity, id);
+        SET title = COALESCE($1::text, title), starts_at = COALESCE($2::timestamptz, starts_at),
+            place = COALESCE($3::text, place), capacity = COALESCE($4::int, capacity)
+      WHERE id = $5`,
+    [title, startsAt, place, capacity, id],
+  );
 }
 
 module.exports = { listUpcoming, findById, insert, update };

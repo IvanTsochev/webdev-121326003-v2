@@ -114,7 +114,7 @@ function createAnnouncementService(db, {
   // { suggestion, note }: a checked suggestion for the form, or none and the fallback note.
   async function suggestEvent(userId, text) {
     // Only organizers create events, and the free model quota is shared by the whole course.
-    if (organizers.clubsOf(db, userId).length === 0) {
+    if ((await organizers.clubsOf(db, userId)).length === 0) {
       throw new ServiceError('forbidden', 'Only club organizers can ask for a suggestion.');
     }
     const announcement = typeof text === 'string' ? text.trim() : '';
