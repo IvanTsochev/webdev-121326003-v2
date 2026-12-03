@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Event · Club Organiser</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/event.js" type="module"></script>
+  <script src="/sign-out.js" type="module"></script>
+  <script src="/nav.js" type="module"></script>
+</head>
+<body>
+  <main>
+    <nav class="page-nav" aria-label="Pages">
+      <a href="/events">Upcoming events</a>
+      <a id="nav-new-event" href="/organizer/events/new" hidden>New event</a>
+      <a href="/my-events">My events</a>
+      <button id="sign-out" class="button button-secondary" type="button">Sign out</button>
+    </nav>
+    <p id="sign-out-error" class="alert" role="alert" hidden></p>
+    <p id="event-saved" class="page-status" role="status"></p>
+
+    <section id="event" aria-live="polite" aria-busy="true">
+      <div id="event-loading" class="card skeleton" aria-label="Loading the event">
+        <p class="skeleton-line skeleton-short"></p>
+        <p class="skeleton-line skeleton-title"></p>
+        <p class="skeleton-line"></p>
+      </div>
+      <p id="event-error" class="alert" role="alert" hidden></p>
+      <button id="event-retry" class="button" type="button" hidden>Try again</button>
+      <article id="event-details" class="card event" hidden>
+        <p id="event-club" class="event-club"></p>
+        <h1 id="event-title" class="event-title-page"></h1>
+        <p class="muted"><time id="event-when"></time> · <span id="event-place"></span></p>
+        <p id="event-free" class="event-free"></p>
+        <div id="event-actions" class="event-actions"></div>
+        <p id="event-edit-row" hidden><a id="event-edit" class="button button-secondary" href="#">Edit this event</a></p>
+      </article>
+    </section>
+
+    <!-- Only for an organizer of this event's club; the server refuses everybody else (AC-6). -->
+    <section id="signups" class="signups" aria-labelledby="signups-heading" aria-live="polite" hidden>
+      <h2 id="signups-heading">Who signed up</h2>
+      <p id="signups-loading" class="muted">Loading the sign-ups…</p>
+      <p id="signups-error" class="alert" role="alert" hidden></p>
+      <p id="signups-empty" class="muted" hidden>Nobody has signed up yet. Members see this event on "Upcoming events".</p>
+      <ol id="signups-list" class="signup-list" hidden></ol>
+    </section>
+  </main>
+</body>
+</html>

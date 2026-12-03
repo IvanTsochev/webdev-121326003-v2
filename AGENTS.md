@@ -10,16 +10,19 @@ See `SPEC.md` for goals, non-goals and acceptance criteria.
 ## Commands
 <!-- How to install, run, test. Keep these exact and working. -->
 - Install: `npm install`
-- Create or update the database: `npm run db:migrate` (applies new files in `migrations/` to `data/club-organiser.db`; `npm start` does the same on boot)
-- Run: `npm start` (serves http://localhost:3000)
-- Test: `npm test`
-- Coverage:
+- Create or update the database: `npm run db:migrate` (applies new files in `migrations/` to the Postgres database in `DATABASE_URL`; `npm start` does the same on boot)
+- Run: `npm start` (serves http://localhost:3000; reads `.env` if there is one, and refuses to start without `DATABASE_URL`)
+- Test: `npm test` (every test gets its own in-memory Postgres, PGlite; no test touches `DATABASE_URL`)
+- Coverage: `npm run coverage` (100% of `src/services/` by lines, branches and functions, 80% of `src/` by lines)
+- Docker: `docker build -t club-organiser .` then `docker run --rm -p 3000:3000 --env-file .env club-organiser`
+- Health: `curl -s http://localhost:3000/health` gives `{"status":"ok","db":"ok"}`, or 503 when the database does not answer
 - MCP server: `npm run --silent mcp`
 
 ## Conventions
 <!-- Folder layout, naming, where business rules live, how errors are returned to the client. -->
 - Three layers that do not skip each other: `src/routes/` (HTTP) → `src/services/` (business rules) → `src/data/` (the only place with SQL). Pages and browser scripts live in `public/`.
-- The SQLite database is `data/club-organiser.db`. The schema and the seed rows come from numbered files in `migrations/`; never edit one that has already run.
+- The database is Postgres: Neon in production (`DATABASE_URL`), PGlite in the tests. The schema and the seed rows come from numbered files in `migrations/`; never edit one that has already run. Only `src/data/db.js` knows which driver is in use.
+- Every environment variable is read in `src/config.js` and listed in `.env.example`. Real values live in Render and in Codespaces secrets, never in git.
 - Errors go back to the browser as JSON `{ "error": "<a sentence a person can read>" }` with the right status code.
 
 ## Layers
@@ -65,7 +68,7 @@ that talks to the database directly is a second, unguarded way into your data: n
 - changing a coverage threshold
 - sending user data to a third-party model
 - editing or deleting an existing file under `test/`
-- deleting rows from the database or deleting `data/club-organiser.db`
+- deleting rows from the database, or dropping or resetting the Neon database
 - changing the acceptance criteria in `SPEC.md`
 - making a git commit
 

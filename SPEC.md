@@ -20,7 +20,8 @@ Club events.
 - No calendar sync or export (Google Calendar, iCal).
 
 ## Constraints
-- Node 22 with Express, SQLite (one file in `data/`), plain HTML, CSS and JavaScript in the UI.
+- Node 22 with Express, Postgres (Neon in production, PGlite in the tests; SQLite until Exercise 4), plain HTML, CSS and JavaScript in the UI.
+- Deployed on Render from the `Dockerfile`; configuration only from environment variables, listed in `.env.example`.
 - Passwords are stored only as a bcrypt hash, never as readable text.
 - Keys and secrets come from environment variables (Codespaces secrets), never from a file in git.
 - Every rule (who may edit an event, how many places are left) is enforced on the server, not only in the UI.
@@ -65,10 +66,10 @@ One request, `POST /api/events/:id/registrations` (a member presses "Sign up"), 
 1. `src/app.js` mounts the routes. `requireApiUser` in `src/routes/session.js` reads the `sid` cookie; with no valid session the answer is 401 and the service is never called.
 2. `src/routes/registrations.js` reads the event id from the path and the user from the session, calls `registrationsService.signUp(req.user.id, eventId)` and answers 201 with `{ registration, freePlaces, message }`. It holds no rule.
 3. `src/services/registrations.js` holds the rules: no such event (404), already signed up (409), no free places (409). It throws `ServiceError` from `src/services/errors.js`, which knows a code but not HTTP; `src/routes/service-errors.js` turns that code into a status and `{ "error": "..." }`.
-4. `src/data/events.js` (`findById`) and `src/data/registrations.js` (`findByEventAndUser`, `insert`) are the only places with queries for these tables. The trigger and the UNIQUE index from `migrations/003_registrations_guard.sql` keep the same rules in the database itself.
+4. `src/data/events.js` (`findById`) and `src/data/registrations.js` (`findByEventAndUser`, `insert`) are the only places with queries for these tables. The service runs them inside `db.transaction` from `src/data/db.js`, with the event row locked. The trigger and the UNIQUE constraint from `migrations/003_registrations_guard.sql` keep the same rules in the database itself.
 5. Back in the browser: `public/signup-result.mjs` (`signUp`) makes the REST request and turns any answer into `signed-up`, `refused`, `signed-out` or `unreachable`; `public/events.js` keeps the loaded events and my sign-ups as the page's state and redraws the card; `public/events.html` is the view it draws into.
 
-Where the code does not match its own layering: `src/services/registrations.js` runs `BEGIN IMMEDIATE`, `COMMIT` and `ROLLBACK` itself, so SQL text lives outside `src/data/`. I kept it because the transaction has to wrap both the check and the insert, which are two separate data functions; a small transaction helper in `src/data/` would fix it.
+Where the code does not match its own layering: `src/services/registrations.js` still knows two things about the database. It asks for the event row to be locked (`findById(tx, id, { forUpdate: true })`), and it reads Postgres's error code `23505` to recognise a duplicate sign-up. Until Exercise 4 it also ran `BEGIN IMMEDIATE`, `COMMIT` and `ROLLBACK` itself; that part moved into `db.transaction` in `src/data/db.js` when the app moved to Postgres.
 
 ## Acceptance criteria
 <!-- Every criterion carries an id. A test proves it by naming that id in its title, for example
@@ -109,11 +110,11 @@ Where the code does not match its own layering: `src/services/registrations.js` 
 | AC-2 | `test/registrations.test.js`: "AC-2 AC-17 a member who signs up for a full event gets 409 …"; `test/registrations.service.test.js`: "AC-2 AC-17 a member cannot sign up for an event with no free places" |
 | AC-3 | `test/registrations.test.js`: "AC-3 AC-18 a member who signs up for the same event a second time gets 409 …"; `test/registrations.service.test.js`: "AC-3 AC-18 a member cannot sign up twice for the same event" |
 | AC-4 | `test/registrations.test.js`: "AC-4 a member who cancels a sign-up gets 204 …"; `test/my-events.test.js`: "AC-4 /my-events sends a visitor without a session to /login with 302", "AC-4 /my-events gives a signed-in member the page with 200", "AC-4 Cancel sends DELETE /api/registrations/:id …" |
-| AC-5 | `test/organizer.service.test.js`: "AC-5 an organizer creates an event of their own club …"; `test/organizer.test.js`: "AC-5 POST /api/events gives the organizer 201 …", "AC-5 POST /api/events for another club's event is 403 …". The form screen is not built yet. |
-| AC-6 | `test/organizer-edit.service.test.js`: "AC-6 an organizer gets the sign-ups …"; `test/organizer.test.js`: "AC-6 GET /api/events/:id/registrations gives the organizer 200 …"; `test/mcp-organizer.test.js`: "AC-6 list_registrations calls the same service function as the route …". The event screen is not built yet. |
+| AC-5 | `test/organizer.service.test.js`: "AC-5 an organizer creates an event of their own club …"; `test/organizer.test.js`: "AC-5 POST /api/events gives the organizer 201 …", "AC-5 POST /api/events for another club's event is 403 …". The form screen (`/organizer/events/new`) is checked by hand in the browser; see `docs/UI.md`. |
+| AC-6 | `test/organizer-edit.service.test.js`: "AC-6 an organizer gets the sign-ups …"; `test/organizer.test.js`: "AC-6 GET /api/events/:id/registrations gives the organizer 200 …"; `test/mcp-organizer.test.js`: "AC-6 list_registrations calls the same service function as the route …". The event screen (`/events/:id`) shows the list only to the organizer; checked by hand in the browser, see `docs/UI.md`. |
 | AC-7 | `test/organizer-edit.service.test.js`: "AC-7 an organizer who edits an event of another club is refused …"; `test/organizer.test.js`: "AC-7 PATCH of another club's event is 403 …" |
-| AC-8 | `test/google-linking.service.test.js`: the four "AC-8 …" tests (link a verified address, match on the Google id, never link an unverified address, letter case). The rule is tested in the service; the Google redirect flow comes in Exercise 4. |
-| AC-9 | `test/announcement.service.test.js`: "AC-9 with no key …", "AC-9 a model that never answers is cut off after the timeout …", "AC-9 a 429 from the model …"; `test/announcement.test.js`: "AC-9 when the model does not answer, the organizer gets 200 with no suggestion …". The form that shows the note is not built yet. |
+| AC-8 | `test/google-linking.service.test.js`: the four "AC-8 …" tests (link a verified address, match on the Google id, never link an unverified address, letter case); `test/google-signin.test.js`: "AC-8 the callback with the right state signs the user into the existing account and goes to /events". |
+| AC-9 | `test/announcement.service.test.js`: "AC-9 with no key …", "AC-9 a model that never answers is cut off after the timeout …", "AC-9 a 429 from the model …"; `test/announcement.test.js`: "AC-9 when the model does not answer, the organizer gets 200 with no suggestion …". The form shows the note next to "Suggest from announcement"; checked by hand, see `docs/UI.md`. |
 | AC-10 | `test/auth.test.js`: the four "AC-10 …" tests; `test/events.test.js` |
 | AC-11 | `test/auth.test.js`: the three "AC-11 …" tests; `test/auth.service.test.js` |
 | AC-12 | `test/events.test.js`: "AC-12 after signing in with a seeded account …"; `test/events.service.test.js` |

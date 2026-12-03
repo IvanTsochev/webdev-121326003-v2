@@ -8,41 +8,43 @@ const FULL = () => new ServiceError('event_full', 'This event is full');
 const ALREADY = () => new ServiceError('already_signed_up', 'You are already signed up');
 const NO_REGISTRATION = () => new ServiceError('not_found', 'There is no such sign-up.');
 const NOT_YOURS = () => new ServiceError('forbidden', 'You can only cancel your own sign-up.');
+// Postgres's code for a row that breaks a UNIQUE constraint.
+const UNIQUE_VIOLATION = '23505';
 
 function createRegistrationsService(db, { now = () => new Date() } = {}) {
   // Signs `userId` up for `eventId`. Returns { registration, freePlaces } or throws a ServiceError.
-  // BEGIN IMMEDIATE takes the write lock first, so the web server and the MCP server, which share
-  // the database file, cannot both see the last free place and both take it.
-  function signUp(userId, eventId) {
-    db.exec('BEGIN IMMEDIATE');
+  // One transaction holds the check and the insert, and the event row stays locked until it ends,
+  // so the web server and the MCP server cannot both see the last free place and both take it.
+  async function signUp(userId, eventId) {
     try {
-      const event = events.findById(db, eventId);
-      if (!event) throw NOT_FOUND();
-      if (registrations.findByEventAndUser(db, eventId, userId)) throw ALREADY();
-      if (event.taken >= event.capacity) throw FULL();
-      const id = registrations.insert(db, eventId, userId);
-      db.exec('COMMIT');
-      return {
-        registration: { id, eventId: event.id, userId },
-        freePlaces: event.capacity - event.taken - 1,
-      };
+      return await db.transaction(async (tx) => {
+        const event = await events.findById(tx, eventId, { forUpdate: true });
+        if (!event) throw NOT_FOUND();
+        if (await registrations.findByEventAndUser(tx, eventId, userId)) throw ALREADY();
+        if (event.taken >= event.capacity) throw FULL();
+        const id = await registrations.insert(tx, eventId, userId);
+        return {
+          registration: { id, eventId: event.id, userId },
+          freePlaces: event.capacity - event.taken - 1,
+        };
+      });
     } catch (err) {
-      db.exec('ROLLBACK');
       throw toServiceError(err);
     }
   }
 
   // Cancels one of `userId`'s own sign-ups. Somebody else's sign-up is refused and stays.
-  function cancel(userId, registrationId) {
-    const row = registrations.findById(db, registrationId);
+  async function cancel(userId, registrationId) {
+    const row = await registrations.findById(db, registrationId);
     if (!row) throw NO_REGISTRATION();
     if (row.user_id !== userId) throw NOT_YOURS();
-    registrations.remove(db, row.id);
+    await registrations.remove(db, row.id);
   }
 
   // `userId`'s sign-ups for events that have not started yet.
-  function listMine(userId) {
-    return registrations.listUpcomingByUser(db, userId, now().toISOString()).map((row) => ({
+  async function listMine(userId) {
+    const rows = await registrations.listUpcomingByUser(db, userId, now().toISOString());
+    return rows.map((row) => ({
       id: row.id,
       event: {
         id: row.event_id,
@@ -61,7 +63,7 @@ function createRegistrationsService(db, { now = () => new Date() } = {}) {
 function toServiceError(err) {
   if (err instanceof ServiceError) return err;
   if (/event full/.test(err.message)) return FULL();
-  if (/UNIQUE constraint failed: registrations/.test(err.message)) return ALREADY();
+  if (err.code === UNIQUE_VIOLATION) return ALREADY();
   return err;
 }
 

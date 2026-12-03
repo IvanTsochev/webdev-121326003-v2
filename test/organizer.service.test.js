@@ -1,8 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { openDatabase } = require('../src/data/db');
 const { createOrganizerService } = require('../src/services/organizer');
 const { ServiceError } = require('../src/services/errors');
+const { openTestDatabase } = require('./helpers');
 
 // Seed (migration 004): Maria (1) organises Chess Club (1), Georgi (2) organises Robotics Club (2),
 // Hiking Club (3) has no organizer.
@@ -10,13 +10,13 @@ const MARIA = 1;
 const GEORGI = 2;
 const NOW = '2027-01-10T12:00:00.000Z';
 
-function setup() {
-  const db = openDatabase(':memory:');
+async function setup() {
+  const db = await openTestDatabase();
   const service = createOrganizerService(db, { now: () => new Date(NOW) });
   return { db, service };
 }
 
-const countEvents = (db) => db.prepare('SELECT COUNT(*) AS n FROM events').get().n;
+const countEvents = async (db) => (await db.one('SELECT COUNT(*)::int AS n FROM events')).n;
 
 const valid = (over = {}) => ({
   clubId: 1,
@@ -28,23 +28,23 @@ const valid = (over = {}) => ({
 });
 
 // Asserts that fn throws a ServiceError with this code; the message is not checked.
-function throwsCode(fn, code) {
-  assert.throws(fn, (err) => {
+async function throwsCode(fn, code) {
+  await assert.rejects(fn, (err) => {
     assert.ok(err instanceof ServiceError, `expected a ServiceError, got ${err}`);
     assert.equal(err.code, code);
     return true;
   });
 }
 
-test("AC-5 an organizer creates an event of their own club and a row appears in events with that club's id", () => {
-  const { db, service } = setup();
-  const before = countEvents(db);
+test("AC-5 an organizer creates an event of their own club and a row appears in events with that club's id", async () => {
+  const { db, service } = await setup();
+  const before = await countEvents(db);
 
-  const event = service.createEvent(MARIA, valid({ title: '  Rapid chess night  ', place: ' Room 1234 ' }));
+  const event = await service.createEvent(MARIA, valid({ title: '  Rapid chess night  ', place: ' Room 1234 ' }));
 
-  assert.equal(countEvents(db), before + 1);
-  const row = db.prepare('SELECT club_id, title, starts_at, place, capacity FROM events WHERE id = ?').get(event.id);
-  assert.deepEqual({ ...row }, {
+  assert.equal(await countEvents(db), before + 1);
+  const row = (await db.one('SELECT club_id, title, starts_at, place, capacity FROM events WHERE id = $1', [event.id]));
+  assert.deepEqual({ ...row, starts_at: row.starts_at.toISOString() }, {
     club_id: 1,
     title: 'Rapid chess night',
     starts_at: '2027-01-20T17:00:00.000Z',
@@ -62,51 +62,51 @@ test("AC-5 an organizer creates an event of their own club and a row appears in 
   });
 });
 
-test('createEvent stores a start given with a time-zone offset as the same instant in UTC', () => {
-  const { db, service } = setup();
-  const event = service.createEvent(MARIA, valid({ startsAt: '2027-01-20T19:00:00+02:00' }));
-  assert.equal(db.prepare('SELECT starts_at FROM events WHERE id = ?').get(event.id).starts_at, '2027-01-20T17:00:00.000Z');
+test('createEvent stores a start given with a time-zone offset as the same instant in UTC', async () => {
+  const { db, service } = await setup();
+  const event = await service.createEvent(MARIA, valid({ startsAt: '2027-01-20T19:00:00+02:00' }));
+  assert.equal((await db.one('SELECT starts_at FROM events WHERE id = $1', [event.id])).starts_at.toISOString(), '2027-01-20T17:00:00.000Z');
 });
 
-test('createEvent accepts an event that starts exactly now and limits of 1 and 1000', () => {
-  const { service } = setup();
-  assert.equal(service.createEvent(MARIA, valid({ startsAt: NOW, capacity: 1 })).capacity, 1);
-  assert.equal(service.createEvent(MARIA, valid({ capacity: 1000 })).capacity, 1000);
+test('createEvent accepts an event that starts exactly now and limits of 1 and 1000', async () => {
+  const { service } = await setup();
+  assert.equal((await service.createEvent(MARIA, valid({ startsAt: NOW, capacity: 1 }))).capacity, 1);
+  assert.equal((await service.createEvent(MARIA, valid({ capacity: 1000 }))).capacity, 1000);
 });
 
-test('createEvent uses the real clock when none is given: a start in 2000 is in the past, one in 2099 is not', () => {
-  const service = createOrganizerService(openDatabase(':memory:'));
-  throwsCode(() => service.createEvent(MARIA, valid({ startsAt: '2000-01-01T10:00:00Z' })), 'invalid_event');
-  assert.equal(service.createEvent(MARIA, valid({ startsAt: '2099-01-01T10:00:00Z' })).startsAt, '2099-01-01T10:00:00.000Z');
+test('createEvent uses the real clock when none is given: a start in 2000 is in the past, one in 2099 is not', async () => {
+  const service = createOrganizerService(await openTestDatabase());
+  await throwsCode(() => service.createEvent(MARIA, valid({ startsAt: '2000-01-01T10:00:00Z' })), 'invalid_event');
+  assert.equal((await service.createEvent(MARIA, valid({ startsAt: '2099-01-01T10:00:00Z' }))).startsAt, '2099-01-01T10:00:00.000Z');
 });
 
-test('createEvent by a user who does not organise the club is refused with forbidden and no row is added', () => {
-  const { db, service } = setup();
-  const before = countEvents(db);
+test('createEvent by a user who does not organise the club is refused with forbidden and no row is added', async () => {
+  const { db, service } = await setup();
+  const before = await countEvents(db);
 
-  throwsCode(() => service.createEvent(MARIA, valid({ clubId: 2 })), 'forbidden'); // Robotics, Georgi's club
-  throwsCode(() => service.createEvent(GEORGI, valid({ clubId: 1 })), 'forbidden'); // Chess, Maria's club
-  throwsCode(() => service.createEvent(MARIA, valid({ clubId: 3 })), 'forbidden'); // Hiking, nobody's club
-  throwsCode(() => service.createEvent(MARIA, valid({ clubId: 99 })), 'forbidden'); // no such club
-  throwsCode(() => service.createEvent(MARIA, valid({ clubId: '1' })), 'forbidden'); // not a whole number
-  throwsCode(() => service.createEvent(MARIA, valid({ clubId: undefined })), 'forbidden');
+  await throwsCode(() => service.createEvent(MARIA, valid({ clubId: 2 })), 'forbidden'); // Robotics, Georgi's club
+  await throwsCode(() => service.createEvent(GEORGI, valid({ clubId: 1 })), 'forbidden'); // Chess, Maria's club
+  await throwsCode(() => service.createEvent(MARIA, valid({ clubId: 3 })), 'forbidden'); // Hiking, nobody's club
+  await throwsCode(() => service.createEvent(MARIA, valid({ clubId: 99 })), 'forbidden'); // no such club
+  await throwsCode(() => service.createEvent(MARIA, valid({ clubId: '1' })), 'forbidden'); // not a whole number
+  await throwsCode(() => service.createEvent(MARIA, valid({ clubId: undefined })), 'forbidden');
 
-  assert.equal(countEvents(db), before);
+  assert.equal(await countEvents(db), before);
 });
 
-test('createEvent checks the organizer before the data: invalid data for somebody else\'s club is forbidden, not invalid_event', () => {
-  const { db, service } = setup();
-  const before = countEvents(db);
-  throwsCode(() => service.createEvent(MARIA, valid({ clubId: 2, title: '' })), 'forbidden');
-  assert.equal(countEvents(db), before);
+test('createEvent checks the organizer before the data: invalid data for somebody else\'s club is forbidden, not invalid_event', async () => {
+  const { db, service } = await setup();
+  const before = await countEvents(db);
+  await throwsCode(() => service.createEvent(MARIA, valid({ clubId: 2, title: '' })), 'forbidden');
+  assert.equal(await countEvents(db), before);
 });
 
-test('createEvent with no input at all is refused and no row is added', () => {
-  const { db, service } = setup();
-  const before = countEvents(db);
-  throwsCode(() => service.createEvent(MARIA, undefined), 'forbidden');
-  throwsCode(() => service.createEvent(MARIA, null), 'forbidden');
-  assert.equal(countEvents(db), before);
+test('createEvent with no input at all is refused and no row is added', async () => {
+  const { db, service } = await setup();
+  const before = await countEvents(db);
+  await throwsCode(() => service.createEvent(MARIA, undefined), 'forbidden');
+  await throwsCode(() => service.createEvent(MARIA, null), 'forbidden');
+  assert.equal(await countEvents(db), before);
 });
 
 const INVALID = [
@@ -136,10 +136,10 @@ const INVALID = [
 ];
 
 for (const [what, over] of INVALID) {
-  test(`createEvent is refused with invalid_event when ${what}, and no row is added`, () => {
-    const { db, service } = setup();
-    const before = countEvents(db);
-    throwsCode(() => service.createEvent(MARIA, valid(over)), 'invalid_event');
-    assert.equal(countEvents(db), before);
+  test(`createEvent is refused with invalid_event when ${what}, and no row is added`, async () => {
+    const { db, service } = await setup();
+    const before = await countEvents(db);
+    await throwsCode(() => service.createEvent(MARIA, valid(over)), 'invalid_event');
+    assert.equal(await countEvents(db), before);
   });
 }

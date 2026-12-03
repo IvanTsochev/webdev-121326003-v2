@@ -11,9 +11,33 @@ const { eventRoutes } = require('./routes/events');
 const { registrationRoutes } = require('./routes/registrations');
 const { organizerRoutes } = require('./routes/organizer');
 const { suggestionRoutes } = require('./routes/suggestion');
-const { pageRoutes, PUBLIC } = require('./routes/pages');
+const { createGoogleSignIn } = require('./services/google-signin');
+const { googleRoutes } = require('./routes/google');
+const { pageRoutes, messagePage, PUBLIC } = require('./routes/pages');
+const { ping } = require('./data/db');
 
-function createApp({ db, now, modelClient = modelClientFromEnv(process.env, globalThis.fetch) } = {}) {
+// The answer to a request nobody could serve, as JSON for the API and curl, and as a small page
+// for a browser. Never a stack trace.
+function sendProblem(req, res, status, message) {
+  res.status(status);
+  const wantsPage = !req.path.startsWith('/api') && req.accepts(['json', 'html']) === 'html';
+  if (wantsPage) return res.type('html').send(messagePage(message));
+  res.json({ error: message });
+}
+
+const NOT_FOUND = 'There is nothing at this address.';
+const UNREADABLE = 'The request could not be read. Check what was sent and try again.';
+const WENT_WRONG = 'Something went wrong on our side. Try again in a moment.';
+
+// `config` comes from src/config.js. Tests pass their own database, clock, model client and Google client.
+function createApp({
+  db,
+  now,
+  config = {},
+  modelClient = modelClientFromEnv(process.env, globalThis.fetch),
+  googleSignIn = config.google ? createGoogleSignIn(config.google) : null,
+  log = (line) => console.error(line),
+} = {}) {
   const auth = createAuthService(db, { now });
   const eventsService = createEventsService(db, { now });
   const registrationsService = createRegistrationsService(db, { now });
@@ -24,27 +48,44 @@ function createApp({ db, now, modelClient = modelClientFromEnv(process.env, glob
   // Codespaces and Render sit behind a proxy that terminates https.
   app.set('trust proxy', 1);
 
+  // 200 when the app and the database answer, 503 when the database does not. Before the
+  // session lookup, so it needs nothing but one cheap query.
+  app.get('/health', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    try {
+      await ping(db);
+      res.json({ status: 'ok', db: 'ok' });
+    } catch (err) {
+      log(`health: the database did not answer: ${err.message}`);
+      res.status(503).json({ status: 'error', db: 'down' });
+    }
+  });
+
   // Scripts and styles only; pages go through pageRoutes and their guards.
-  app.use((req, res, next) => (/\.html?$/i.test(req.path) ? res.status(404).end() : next()));
+  app.use((req, res, next) => (/\.html?$/i.test(req.path) ? sendProblem(req, res, 404, NOT_FOUND) : next()));
   app.use(express.static(PUBLIC, { index: false }));
 
   app.use(loadUser(auth));
   app.use(authRoutes(auth));
+  app.use(googleRoutes(auth, googleSignIn, { log }));
   app.use(eventRoutes(eventsService));
   app.use(registrationRoutes(registrationsService));
   app.use(organizerRoutes(organizerService));
   app.use(suggestionRoutes(announcementService));
   app.use(pageRoutes());
 
-  app.use('/api', (req, res) => res.status(404).json({ error: 'There is nothing at this address.' }));
+  // After every route: an address nobody serves.
+  app.use((req, res) => sendProblem(req, res, 404, NOT_FOUND));
 
-  // Anything unexpected: a readable sentence, never a stack trace.
+  // Anything that went wrong: the details go to the log, the user gets one sentence.
   app.use((err, req, res, next) => {
-    if (err.type === 'entity.parse.failed') {
-      return res.status(400).json({ error: 'The request could not be read. Check what was sent and try again.' });
+    const status = err.status ?? err.statusCode;
+    if (Number.isInteger(status) && status >= 400 && status < 500) {
+      // The request itself was wrong, for example broken JSON or a body that is too large.
+      return sendProblem(req, res, status, err.type === 'entity.parse.failed' ? UNREADABLE : 'That request is not valid.');
     }
-    console.error(err);
-    res.status(500).json({ error: 'Something went wrong on our side. Try again in a moment.' });
+    log(err.stack ?? String(err));
+    sendProblem(req, res, 500, WENT_WRONG);
   });
 
   return app;

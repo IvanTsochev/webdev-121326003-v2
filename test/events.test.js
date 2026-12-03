@@ -43,13 +43,13 @@ test('AC-12 after signing in with a seeded account, /events lists the seeded upc
 });
 
 test('AC-12 the free places are the limit minus the rows in registrations', async () => {
-  app.db.prepare('INSERT INTO registrations (event_id, user_id) VALUES (3, 1)').run();
+  (await app.db.query('INSERT INTO registrations (event_id, user_id) VALUES (3, 1)'));
   const { events } = await listEvents();
   assert.equal(events.find((e) => e.id === 3).freePlaces, 19);
 });
 
 test('AC-13 an event whose date is in the past is not shown on /events', async () => {
-  const past = app.db.prepare("SELECT id, title FROM events WHERE starts_at < strftime('%Y-%m-%dT%H:%M:%SZ', 'now')").all();
+  const past = (await app.db.query('SELECT id, title FROM events WHERE starts_at < now()'));
   assert.equal(past.length, 1, 'the seed has one past event');
   const { events } = await listEvents();
   assert.ok(!events.some((e) => e.id === past[0].id), `${past[0].title} is not listed`);
@@ -60,7 +60,7 @@ test('AC-14 deleting one event row in the database and reloading /events removes
   assert.ok(before.events.some((e) => e.id === 3));
   assert.equal(before.res.headers.get('cache-control'), 'no-store');
 
-  app.db.prepare('DELETE FROM events WHERE id = 3').run();
+  (await app.db.query('DELETE FROM events WHERE id = 3'));
 
   const after = await listEvents();
   assert.ok(!after.events.some((e) => e.id === 3));

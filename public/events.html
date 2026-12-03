@@ -7,11 +7,13 @@
   <link rel="stylesheet" href="/styles.css">
   <script src="/events.js" type="module"></script>
   <script src="/sign-out.js" type="module"></script>
+  <script src="/nav.js" type="module"></script>
 </head>
 <body>
   <main>
     <nav class="page-nav" aria-label="Pages">
       <a href="/events" aria-current="page">Upcoming events</a>
+      <a id="nav-new-event" href="/organizer/events/new" hidden>New event</a>
       <a href="/my-events">My events</a>
       <button id="sign-out" class="button button-secondary" type="button">Sign out</button>
     </nav>

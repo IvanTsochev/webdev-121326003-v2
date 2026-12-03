@@ -17,13 +17,13 @@ function toEvent(row) {
 
 function createEventsService(db, { now = () => new Date() } = {}) {
   // Upcoming events of all clubs; an event whose start is before now is past and left out.
-  function listUpcoming() {
-    return events.listUpcoming(db, now().toISOString()).map(toEvent);
+  async function listUpcoming() {
+    return (await events.listUpcoming(db, now().toISOString())).map(toEvent);
   }
 
   // One event by its id, with its club, limit and free places. Throws not_found when there is none.
-  function getEvent(id) {
-    const row = events.findById(db, id);
+  async function getEvent(id) {
+    const row = await events.findById(db, id);
     if (!row) throw new ServiceError('not_found', 'There is no such event.');
     return toEvent(row);
   }

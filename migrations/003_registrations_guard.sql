@@ -3,12 +3,23 @@
 
 CREATE INDEX registrations_user_id ON registrations(user_id);
 
--- For an event id that does not exist the capacity is NULL, the comparison is NULL and the
--- trigger does nothing: the foreign key refuses that row instead.
+-- Locks the event row first, so two sign-ups for the same event take turns here and cannot
+-- both see the last free place. For an event id that does not exist the limit is NULL and the
+-- trigger lets the row through: the foreign key refuses it instead.
+CREATE FUNCTION registrations_capacity() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE
+  places INTEGER;
+BEGIN
+  SELECT capacity INTO places FROM events WHERE id = NEW.event_id FOR UPDATE;
+  IF places IS NOT NULL
+     AND (SELECT COUNT(*) FROM registrations WHERE event_id = NEW.event_id) >= places THEN
+    RAISE EXCEPTION 'event full';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
 CREATE TRIGGER registrations_capacity
 BEFORE INSERT ON registrations
-WHEN (SELECT COUNT(*) FROM registrations WHERE event_id = NEW.event_id)
-  >= (SELECT capacity FROM events WHERE id = NEW.event_id)
-BEGIN
-  SELECT RAISE(ABORT, 'event full');
-END;
+FOR EACH ROW EXECUTE FUNCTION registrations_capacity();

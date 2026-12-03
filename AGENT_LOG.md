@@ -214,3 +214,23 @@ ServiceError става `isError: true` със същото съобщение. 
 - Not built yet, planned for Exercise 4: the organizer screens (event page with the sign-up list, create/edit form with the "Suggest from announcement" button) and the real Google redirect flow with its button. Until then AC-5, AC-6, AC-8 and AC-9 are covered at service and API level only.
 - Went wrong: none of the tests broke; the first version named the model in `src/app.js` too, which AGENTS.md does not allow, so it was moved into the service file.
 - My part still to do: read every commit before merging, run the app in the codespace, and be able to explain each rule at the defence.
+
+## 2026-12-03 · Exercise 4, code by the chat assistant (Claude, cloud session)
+- Goal: everything in Exercise 4 that is code, on the branch `ex4-deploy`, as a pull request I review before merging.
+- I approved, when it asked: the packages `pg` and `@electric-sql/pglite` (dev only); rewriting migrations 001–003 for Postgres (004 and 005 were already valid Postgres and are unchanged); changing the tests to `await` without weakening any.
+- Delegated:
+  - SQLite → Postgres: `src/data/db.js` (pg Pool for Neon, PGlite for the tests, `db.transaction`, migrations under an advisory lock); every data, service and route function and the MCP handler are async. Sign-up locks the event row (`FOR UPDATE`), and the capacity trigger does too.
+  - `src/config.js`: `npm start` stops with `missing DATABASE_URL: see .env.example`; `.env.example` rewritten (no `SESSION_SECRET`: the app never used one).
+  - `/health` (200/503), a 404 for every unknown address, 400/413/500 with one sentence and no stack trace.
+  - Google sign-in: `/api/auth/google/start` and `/callback` with `state` and PKCE (`src/services/google-signin.js`, `src/routes/google.js`), and the button on `/login`.
+  - The screens left over from Exercise 3: `/events/:id` (sign-ups for the organizer only), `/organizer/events/new` and `/organizer/events/:id/edit` with "Suggest from announcement".
+  - `Dockerfile`, `.dockerignore`, `npm run coverage`; `thinkingBudget: 0` for the Gemini call.
+  - Drafts for me to check and rewrite: `READINESS.md`, `docs/UI.md` with screenshots from a local preview, the SPEC and AGENTS updates.
+- Checkpoints: the tests kept the same number of tests and assertions per file (counted before and after); with two rules removed on purpose (the organizer check in `updateEvent`, the owner check in `cancel`) the AC-7 and AC-19 tests failed, and passed again when the rules were back. 185 tests pass, coverage 100% of `src/services/`, `node checks/ex2.mjs` and `ex3.mjs` pass.
+- Went wrong:
+  - A PGlite database per test without closing it ran a test file out of memory; now every test's database closes after the test.
+  - `form.title` in the event form is the form's own title attribute, not the input; fields are looked up by name now.
+  - The event titles on `/events` were 24 px tall, under the 44 px touch target; fixed.
+  - The tests for the new code were written together with the code, not before it.
+- Not done by the agent, my part: Neon, Render and the Google OAuth client; the secrets; every live check in READINESS.md; the ranking of the gaps; the Architecture table in SPEC.md; my own secret search.
+- TODO (Иван): at least one agent claim about the deployment that turned out false, or "none found".

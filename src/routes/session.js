@@ -23,8 +23,8 @@ function sessionToken(req) {
 
 // Sets req.user to the signed-in user, or null.
 function loadUser(auth) {
-  return (req, res, next) => {
-    req.user = auth.userForSession(sessionToken(req));
+  return async (req, res, next) => {
+    req.user = await auth.userForSession(sessionToken(req));
     next();
   };
 }

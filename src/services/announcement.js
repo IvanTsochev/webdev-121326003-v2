@@ -29,7 +29,9 @@ function createGeminiClient({ apiKey, model, fetchFn }) {
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: 'application/json', temperature: 0 },
+          // No thinking: reading four fields out of a post needs none, and thinking tokens are billed
+          // as output and make the answer slower, closer to the timeout.
+          generationConfig: { responseMimeType: 'application/json', temperature: 0, thinkingConfig: { thinkingBudget: 0 } },
         }),
         signal,
       });
@@ -114,7 +116,7 @@ function createAnnouncementService(db, {
   // { suggestion, note }: a checked suggestion for the form, or none and the fallback note.
   async function suggestEvent(userId, text) {
     // Only organizers create events, and the free model quota is shared by the whole course.
-    if (organizers.clubsOf(db, userId).length === 0) {
+    if ((await organizers.clubsOf(db, userId)).length === 0) {
       throw new ServiceError('forbidden', 'Only club organizers can ask for a suggestion.');
     }
     const announcement = typeof text === 'string' ? text.trim() : '';

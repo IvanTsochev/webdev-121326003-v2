@@ -6,16 +6,16 @@ const { sendServiceError } = require('./service-errors');
 function eventRoutes(eventsService) {
   const router = express.Router();
 
-  router.get('/api/events', requireApiUser, (req, res) => {
+  router.get('/api/events', requireApiUser, async (req, res) => {
     // Read from the database on every request, and never from a cache.
     res.set('Cache-Control', 'no-store');
-    res.json({ events: eventsService.listUpcoming() });
+    res.json({ events: await eventsService.listUpcoming() });
   });
 
-  router.get('/api/events/:id', requireApiUser, (req, res, next) => {
+  router.get('/api/events/:id', requireApiUser, async (req, res, next) => {
     try {
       res.set('Cache-Control', 'no-store');
-      res.json({ event: eventsService.getEvent(Number(req.params.id)) });
+      res.json({ event: await eventsService.getEvent(Number(req.params.id)) });
     } catch (err) {
       sendServiceError(err, res, next);
     }

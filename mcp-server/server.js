@@ -85,19 +85,19 @@ const tools = [
 
 // The club tools: each one is a service call and a sentence. `user` is the signed-in user.
 const clubTools = {
-  list_upcoming_events({ events }) {
-    const list = events.listUpcoming();
+  async list_upcoming_events({ events }) {
+    const list = await events.listUpcoming();
     return list.length ? list.map(eventLine).join('\n') : 'There are no upcoming events.';
   },
-  find_event({ events }, user, args) {
-    return eventLine(events.getEvent(args.id));
+  async find_event({ events }, user, args) {
+    return eventLine(await events.getEvent(args.id));
   },
-  sign_up_for_event({ registrations }, user, args) {
-    const { freePlaces } = registrations.signUp(user.id, args.id);
+  async sign_up_for_event({ registrations }, user, args) {
+    const { freePlaces } = await registrations.signUp(user.id, args.id);
     return `You are signed up for event #${args.id}. ${freePlaces} place(s) left.`;
   },
-  list_registrations({ organizer }, user, args) {
-    const names = organizer.listRegistrations(user.id, args.id).map((r) => r.name);
+  async list_registrations({ organizer }, user, args) {
+    const names = (await organizer.listRegistrations(user.id, args.id)).map((r) => r.name);
     return names.length ? names.join('\n') : 'Nobody has signed up for this event yet.';
   },
 };
@@ -105,15 +105,16 @@ const NEEDS_ID = new Set(['find_event', 'sign_up_for_event', 'list_registrations
 
 // Builds the message handler.
 //   services: { events, registrations, organizer } from src/services/, or null when the database could not be opened
-//   currentUser: () => the user behind MCP_TOKEN, or null; asked on every call, so an expired session stops working
+//   currentUser: async () => the user behind MCP_TOKEN, or null; asked on every call, so an expired session stops working
+// The handler is async: every reply is a promise.
 function createHandler({ services, currentUser, log = (line) => console.error(line) }) {
-  function callClubTool(id, name, args) {
+  async function callClubTool(id, name, args) {
     if (!services) return textResult(id, NO_DATABASE, true);
-    const user = currentUser();
-    if (!user) return textResult(id, SIGN_IN_FIRST, true);
-    if (NEEDS_ID.has(name) && !Number.isInteger(args.id)) return textResult(id, ID_NEEDED, true);
     try {
-      return textResult(id, clubTools[name](services, user, args), false);
+      const user = await currentUser();
+      if (!user) return textResult(id, SIGN_IN_FIRST, true);
+      if (NEEDS_ID.has(name) && !Number.isInteger(args.id)) return textResult(id, ID_NEEDED, true);
+      return textResult(id, await clubTools[name](services, user, args), false);
     } catch (err) {
       // A rule said no: the model reads the same sentence the browser shows.
       if (err instanceof ServiceError) return textResult(id, err.message, true);
@@ -123,7 +124,7 @@ function createHandler({ services, currentUser, log = (line) => console.error(li
   }
 
   // Decide what to answer. Return the reply, or null to answer nothing.
-  return function handle(msg) {
+  return async function handle(msg) {
     if (msg.method === 'initialize') {
       return {
         jsonrpc: '2.0',
@@ -168,7 +169,9 @@ function createHandler({ services, currentUser, log = (line) => console.error(li
 }
 
 // Opens the database and the services the HTTP app uses. Prints nothing on stdout.
+// The web app applies the migrations; this server only reads and writes through the services.
 function openServices() {
+  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not set');
   const { openDatabase } = require('../src/data/db');
   const { createAuthService } = require('../src/services/auth');
   const { createEventsService } = require('../src/services/events');
@@ -197,10 +200,14 @@ function main() {
 
   const handle = createHandler(opened);
   const lines = readline.createInterface({ input: process.stdin });
+  // One message at a time, in the order they came, even though a tool call waits for the database.
+  let queue = Promise.resolve();
   lines.on('line', (line) => {
     console.error('got: ' + line);
-    const reply = handle(JSON.parse(line));
-    if (reply) process.stdout.write(JSON.stringify(reply) + '\n');
+    queue = queue.then(async () => {
+      const reply = await handle(JSON.parse(line));
+      if (reply) process.stdout.write(JSON.stringify(reply) + '\n');
+    }).catch((err) => console.error('could not answer: ' + err.message));
   });
 }
 

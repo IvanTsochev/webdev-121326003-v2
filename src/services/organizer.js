@@ -64,42 +64,42 @@ function validatePatch(patch, now, taken) {
 
 function createOrganizerService(db, { now = () => new Date() } = {}) {
   // Throws forbidden unless the user organises the club. An unknown club is nobody's club.
-  function assertOrganizer(userId, clubId, message) {
-    if (!Number.isInteger(clubId) || !organizers.isOrganizer(db, userId, clubId)) {
+  async function assertOrganizer(userId, clubId, message) {
+    if (!Number.isInteger(clubId) || !(await organizers.isOrganizer(db, userId, clubId))) {
       throw new ServiceError('forbidden', message);
     }
   }
 
   // Adds an event to a club the user organises. Who may do it is checked before the data.
-  function createEvent(userId, input) {
+  async function createEvent(userId, input) {
     const fields = input ?? {};
-    assertOrganizer(userId, fields.clubId, 'You can only add events to a club you organise.');
+    await assertOrganizer(userId, fields.clubId, 'You can only add events to a club you organise.');
     const clean = validateEvent(fields, now());
-    const id = events.insert(db, { clubId: fields.clubId, ...clean });
-    return toEvent(events.findById(db, id));
+    const id = await events.insert(db, { clubId: fields.clubId, ...clean });
+    return toEvent(await events.findById(db, id));
   }
 
   // The event, or throws not_found. Who may touch it is decided from this row, never from the request.
-  function existingEvent(eventId) {
-    const row = events.findById(db, eventId);
+  async function existingEvent(eventId) {
+    const row = await events.findById(db, eventId);
     if (!row) throw new ServiceError('not_found', 'There is no such event.');
     return row;
   }
 
   // Changes an event of a club the user organises. Order: not_found, then forbidden, then
   // invalid_event, so somebody else learns nothing from the validation.
-  function updateEvent(userId, eventId, patch) {
-    const row = existingEvent(eventId);
-    assertOrganizer(userId, row.club_id, 'You can only edit events of a club you organise.');
+  async function updateEvent(userId, eventId, patch) {
+    const row = await existingEvent(eventId);
+    await assertOrganizer(userId, row.club_id, 'You can only edit events of a club you organise.');
     const clean = validatePatch(patch ?? {}, now(), row.taken);
-    events.update(db, eventId, clean);
-    return toEvent(events.findById(db, eventId));
+    await events.update(db, eventId, clean);
+    return toEvent(await events.findById(db, eventId));
   }
 
   // Who signed up for an event of a club the user organises: id and name only.
-  function listRegistrations(userId, eventId) {
-    const row = existingEvent(eventId);
-    assertOrganizer(userId, row.club_id, 'You can only see sign-ups of a club you organise.');
+  async function listRegistrations(userId, eventId) {
+    const row = await existingEvent(eventId);
+    await assertOrganizer(userId, row.club_id, 'You can only see sign-ups of a club you organise.');
     return registrations.listByEvent(db, eventId);
   }
 

@@ -16,10 +16,10 @@ const UNVERIFIED = 'Google has not verified this address, so it cannot be used h
 
 function createAuthService(db, { now = () => new Date() } = {}) {
   // A new session for the user: { token, user, expiresAt }. Only the token's hash is stored.
-  function startSession(user) {
+  async function startSession(user) {
     const token = crypto.randomBytes(32).toString('base64url');
     const expiresAt = new Date(now().getTime() + SESSION_DAYS * 24 * 60 * 60 * 1000);
-    sessions.create(db, hashToken(token), user.id, expiresAt.toISOString());
+    await sessions.create(db, hashToken(token), user.id, expiresAt.toISOString());
     return { token, expiresAt, user: { id: user.id, email: user.email, name: user.name } };
   }
 
@@ -28,7 +28,7 @@ function createAuthService(db, { now = () => new Date() } = {}) {
     if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
       throw new ServiceError('invalid_input', 'Enter your email and your password.');
     }
-    const user = users.findByEmail(db, email.trim());
+    const user = await users.findByEmail(db, email.trim());
     const matches = await bcrypt.compare(password, user ? user.password_hash : DUMMY_HASH);
     if (!user || !matches) throw new ServiceError('wrong_credentials', WRONG_CREDENTIALS);
     return startSession(user);
@@ -45,31 +45,31 @@ function createAuthService(db, { now = () => new Date() } = {}) {
     if (typeof sub !== 'string' || !sub || typeof email !== 'string' || !email) {
       throw new ServiceError('invalid_input', 'Google did not say who you are. Try again.');
     }
-    const linked = users.findByGoogleId(db, sub);
+    const linked = await users.findByGoogleId(db, sub);
     if (linked) return startSession(linked);
 
     if (emailVerified !== true) throw new ServiceError('unverified_email', UNVERIFIED);
-    const existing = users.findByEmail(db, email);
+    const existing = await users.findByEmail(db, email);
     if (existing) {
       if (existing.google_id) {
         throw new ServiceError('account_conflict', 'This account is already linked to another Google account.');
       }
-      users.setGoogleId(db, existing.id, sub);
+      await users.setGoogleId(db, existing.id, sub);
       return startSession(existing);
     }
-    return startSession(users.insertGoogleUser(db, { email, name: name || email, googleId: sub }));
+    return startSession(await users.insertGoogleUser(db, { email, name: name || email, googleId: sub }));
   }
 
   // The signed-in user for a session token, or null when it is missing, unknown or expired.
-  function userForSession(token) {
+  async function userForSession(token) {
     if (!token) return null;
-    return sessions.findUser(db, hashToken(token), now().toISOString()) ?? null;
+    return (await sessions.findUser(db, hashToken(token), now().toISOString())) ?? null;
   }
 
   // Ends a session on the server, so the cookie stops working even if a browser keeps it.
-  function logout(token) {
+  async function logout(token) {
     if (!token) return;
-    sessions.remove(db, hashToken(token));
+    await sessions.remove(db, hashToken(token));
   }
 
   return { login, signInWithGoogle, userForSession, logout };

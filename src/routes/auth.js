@@ -23,8 +23,8 @@ function authRoutes(auth) {
     }
   });
 
-  router.post('/api/logout', (req, res) => {
-    auth.logout(sessionToken(req));
+  router.post('/api/logout', async (req, res) => {
+    await auth.logout(sessionToken(req));
     clearSessionCookie(req, res);
     res.status(204).end();
   });

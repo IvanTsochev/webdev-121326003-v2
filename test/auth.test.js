@@ -6,7 +6,7 @@ let app;
 test.beforeEach(async () => { app = await startApp(); });
 test.afterEach(async () => { await app.close(); });
 
-const sessionCount = () => app.db.prepare('SELECT COUNT(*) AS n FROM sessions').get().n;
+const sessionCount = async () => (await app.db.one('SELECT COUNT(*)::int AS n FROM sessions')).n;
 
 test('AC-10 a visitor who opens /events without signing in is redirected to /login', async () => {
   const res = await fetch(`${app.url}/events`, { redirect: 'manual' });
@@ -38,7 +38,7 @@ test('AC-11 a wrong password gets 401 "Wrong email or password" and no session',
   assert.equal(res.status, 401);
   assert.deepEqual(await res.json(), { error: 'Wrong email or password' });
   assert.equal(cookie, '');
-  assert.equal(sessionCount(), 0);
+  assert.equal(await sessionCount(), 0);
 });
 
 test('AC-11 an unknown email gets exactly the same answer as a wrong password', async () => {
@@ -64,7 +64,7 @@ test('a correct password sets an httpOnly session cookie and stores only its has
   assert.match(header, /HttpOnly/i);
   assert.match(header, /SameSite=Lax/i);
   const token = cookie.split('=')[1];
-  const stored = app.db.prepare('SELECT token FROM sessions').all().map((r) => r.token);
+  const stored = (await app.db.query('SELECT token FROM sessions')).map((r) => r.token);
   assert.equal(stored.length, 1);
   assert.notEqual(stored[0], token);
 });
