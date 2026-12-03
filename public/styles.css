@@ -24,6 +24,7 @@
   --error-bg: #fdecec;
   --error-text: #8a1414;
   --focus: #f2a900;
+  --suggest-bg: #fff4cc;
 
   color-scheme: light dark;
 }
@@ -39,6 +40,7 @@
     --accent-text: #0d1530;
     --error-bg: #3a1515;
     --error-text: #ffc9c9;
+    --suggest-bg: #3d3412;
   }
 }
 
@@ -158,3 +160,52 @@ h1 { font-size: var(--text-xl); margin: 0 0 var(--space-4); }
 .button.button-done { color: var(--text); background: transparent; border: 1px solid var(--border); cursor: default; opacity: 1; }
 
 [hidden] { display: none !important; }
+
+/* Exercise 4: Google sign-in, the event page and the organizer's form. */
+.sign-in-other { margin-top: var(--space-3); display: grid; gap: var(--space-2); justify-items: start; }
+.sign-in-other p { margin: 0; }
+a.button { display: inline-flex; align-items: center; text-decoration: none; }
+
+.field select,
+.field textarea {
+  min-height: var(--tap);
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.field textarea { resize: vertical; }
+
+.event-title a { display: inline-flex; align-items: center; min-height: var(--tap); color: inherit; }
+.event-title-page { font-size: var(--text-xl); margin: 0; }
+#event { min-height: 12rem; }
+
+.suggest { margin-bottom: var(--space-3); }
+.suggest h2 { font-size: var(--text-lg); margin: 0 0 var(--space-3); }
+.suggest-status { margin: var(--space-2) 0 0; font-size: var(--text-sm); }
+.suggest-status:empty { display: none; }
+.suggest-status-error { padding: var(--space-1) var(--space-2); color: var(--error-text); background: var(--error-bg); border-radius: var(--radius); }
+.suggested {
+  margin-left: var(--space-1);
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text);
+  background: var(--suggest-bg);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+}
+
+.signups { margin-top: var(--space-4); }
+.signups h2 { font-size: var(--text-lg); }
+.signup-list { margin: 0; padding-left: var(--space-4); }
+
+/* Loading: grey blocks the size of the card, so nothing jumps when the event arrives. */
+.skeleton { display: grid; gap: var(--space-2); }
+.skeleton-line { height: 1rem; margin: 0; border-radius: var(--radius); background: var(--border); animation: pulse 1.2s ease-in-out infinite; }
+.skeleton-short { width: 30%; }
+.skeleton-title { height: 1.75rem; width: 70%; }
+@keyframes pulse { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .skeleton-line { animation: none; } }

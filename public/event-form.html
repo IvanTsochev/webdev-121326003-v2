@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>New event · Club Organiser</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/event-form.js" type="module"></script>
+  <script src="/sign-out.js" type="module"></script>
+</head>
+<body>
+  <main>
+    <nav class="page-nav" aria-label="Pages">
+      <a href="/events">Upcoming events</a>
+      <a id="nav-new-event" href="/organizer/events/new">New event</a>
+      <a href="/my-events">My events</a>
+      <button id="sign-out" class="button button-secondary" type="button">Sign out</button>
+    </nav>
+    <p id="sign-out-error" class="alert" role="alert" hidden></p>
+    <h1 id="form-heading">New event</h1>
+
+    <section id="form-section" aria-live="polite" aria-busy="true">
+      <p id="form-loading" class="muted">Loading your clubs…</p>
+      <p id="form-error" class="alert" role="alert" hidden></p>
+      <button id="form-retry" class="button" type="button" hidden>Try again</button>
+      <div id="form-empty" class="card" hidden>
+        <p><strong>Only club organizers can add events.</strong></p>
+        <p class="muted">You do not organise a club yet. Ask your club's organizer to add the event, or to make you an organizer.</p>
+        <p><a href="/events">See upcoming events</a></p>
+      </div>
+
+      <div id="form-ready" hidden>
+        <!-- The model feature (AC-9): paste an announcement, get a suggestion for the fields below. -->
+        <section id="suggest" class="card suggest" aria-labelledby="suggest-heading">
+          <h2 id="suggest-heading">Fill the form from an announcement</h2>
+          <div class="field">
+            <label for="announcement">Paste the announcement, for example your club's Facebook post</label>
+            <textarea id="announcement" rows="5" maxlength="4000"></textarea>
+          </div>
+          <button id="suggest-button" class="button button-secondary" type="button">Suggest from announcement</button>
+          <p id="suggest-status" class="suggest-status" role="status"></p>
+        </section>
+
+        <form id="event-form" class="card" novalidate>
+          <p id="save-error" class="alert" role="alert" tabindex="-1"></p>
+          <div class="field">
+            <label for="club">Club</label>
+            <select id="club" name="club" required></select>
+          </div>
+          <div class="field">
+            <label for="title">Title <span class="suggested" data-for="title" hidden>suggested, check it</span></label>
+            <input id="title" name="title" maxlength="120" required>
+          </div>
+          <div class="field">
+            <label for="startsAt">Starts <span class="muted">(your local time)</span> <span class="suggested" data-for="startsAt" hidden>suggested, check it</span></label>
+            <input id="startsAt" name="startsAt" type="datetime-local" required>
+          </div>
+          <div class="field">
+            <label for="place">Place <span class="suggested" data-for="place" hidden>suggested, check it</span></label>
+            <input id="place" name="place" maxlength="120" required>
+          </div>
+          <div class="field">
+            <label for="capacity">Limit of places <span class="suggested" data-for="capacity" hidden>suggested, check it</span></label>
+            <input id="capacity" name="capacity" type="number" min="1" max="1000" step="1" inputmode="numeric" required>
+          </div>
+          <button id="save" class="button" type="submit">Create event</button>
+        </form>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

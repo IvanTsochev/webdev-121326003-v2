@@ -35,7 +35,10 @@ function pageRoutes() {
   router.get('/', (req, res) => res.redirect(302, req.user ? '/events' : '/login'));
   router.get('/login', (req, res, next) => (req.user ? res.redirect(302, '/events') : next()), page('login.html'));
   router.get('/events', requirePageUser, page('events.html'));
+  router.get('/events/:id', requirePageUser, page('event.html'));
   router.get('/my-events', requirePageUser, page('my-events.html'));
+  router.get('/organizer/events/new', requirePageUser, page('event-form.html'));
+  router.get('/organizer/events/:id/edit', requirePageUser, page('event-form.html'));
   return router;
 }
 

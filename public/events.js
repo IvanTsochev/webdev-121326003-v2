@@ -95,7 +95,10 @@ function eventItem(event, signedUp) {
 
   const title = document.createElement('h2');
   title.className = 'event-title';
-  title.textContent = event.title;
+  const link = document.createElement('a');
+  link.href = `/events/${event.id}`;
+  link.textContent = event.title;
+  title.append(link);
 
   const when = document.createElement('time');
   when.dateTime = event.startsAt;
