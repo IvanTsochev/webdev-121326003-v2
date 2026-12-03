@@ -28,6 +28,19 @@ test('GET /health answers 503 {"status":"error","db":"down"} when the database d
   assert.match(logged.join('\n'), /ECONNREFUSED/);
 });
 
+test('a refused connection with an empty message is still logged with its code', async () => {
+  const logged = [];
+  // What pg gives for localhost when nothing listens: one error per address, an empty message.
+  const refused = Object.assign(new AggregateError([], ''), { code: 'ECONNREFUSED' });
+  const down = { one: async () => { throw refused; } };
+  const server = createApp({ db: down, log: (line) => logged.push(line) }).listen(0);
+  await new Promise((resolve) => server.once('listening', resolve));
+  app = { close: () => new Promise((resolve) => server.close(resolve)) };
+
+  assert.equal((await fetch(`http://127.0.0.1:${server.address().port}/health`)).status, 503);
+  assert.deepEqual(logged, ['health: the database did not answer: ECONNREFUSED']);
+});
+
 test('an address nobody serves is a 404 of one line for curl and the API, and a small page for a browser', async () => {
   app = await startApp();
   for (const url of ['/no-such-page', '/api/no-such-thing', '/events.html']) {
