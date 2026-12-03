@@ -142,6 +142,7 @@ test('the real client is null without a key, sends the key in a header, and turn
   assert.ok(!sent[0].url.includes('test-key'), 'the key is never in the address');
   assert.equal(sent[0].init.signal, signal);
   assert.equal(JSON.parse(sent[0].init.body).contents[0].parts[0].text, 'the prompt');
+  assert.equal(JSON.parse(sent[0].init.body).generationConfig.thinkingConfig.thinkingBudget, 0, 'no thinking tokens to pay for');
 
   assert.equal(await client.generate('again', { signal }), '', 'an answer without text is empty, not a crash');
   await assert.rejects(client.generate('third', { signal }), /429/);
