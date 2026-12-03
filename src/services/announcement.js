@@ -16,7 +16,20 @@ const FALLBACK_NOTE = 'Fill in the event yourself';
 const TIMEOUT_MS = 10_000;
 const MAX_ANNOUNCEMENT = 4000;
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
-const DEFAULT_MODEL = 'gemini-2.5-flash';
+// gemini-2.5-flash answers 404 to keys made after it was retired; this is the current cheap model.
+const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+
+// Google's own reason for an error, such as "INVALID_ARGUMENT Model not found". It names the
+// problem with the request, never the announcement, so it can go to the log.
+async function reasonFrom(res) {
+  try {
+    const { error } = await res.json();
+    const reason = [error?.status, error?.message].filter(Boolean).join(' ');
+    return reason ? `: ${reason.slice(0, 200)}` : '';
+  } catch {
+    return '';
+  }
+}
 
 // The real client: one HTTPS call to the Gemini API. Null without a key, so the app runs without one.
 function createGeminiClient({ apiKey, model, fetchFn }) {
@@ -29,13 +42,13 @@ function createGeminiClient({ apiKey, model, fetchFn }) {
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
-          // No thinking: reading four fields out of a post needs none, and thinking tokens are billed
-          // as output and make the answer slower, closer to the timeout.
-          generationConfig: { responseMimeType: 'application/json', temperature: 0, thinkingConfig: { thinkingBudget: 0 } },
+          // No thinking setting: Gemini 3 Flash-Lite cannot switch thinking off and answers 400 to
+          // thinkingBudget; its default is already the lowest level, "minimal".
+          generationConfig: { responseMimeType: 'application/json', temperature: 0 },
         }),
         signal,
       });
-      if (!res.ok) throw new Error(`the model answered ${res.status}`);
+      if (!res.ok) throw new Error(`the model answered ${res.status}${await reasonFrom(res)}`);
       const body = await res.json();
       return body.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
     },

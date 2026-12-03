@@ -142,7 +142,7 @@ test('the real client is null without a key, sends the key in a header, and turn
   assert.ok(!sent[0].url.includes('test-key'), 'the key is never in the address');
   assert.equal(sent[0].init.signal, signal);
   assert.equal(JSON.parse(sent[0].init.body).contents[0].parts[0].text, 'the prompt');
-  assert.equal(JSON.parse(sent[0].init.body).generationConfig.thinkingConfig.thinkingBudget, 0, 'no thinking tokens to pay for');
+  assert.equal(JSON.parse(sent[0].init.body).generationConfig.thinkingConfig, undefined, 'no thinking setting: Gemini 3 Flash-Lite answers 400 to one');
 
   assert.equal(await client.generate('again', { signal }), '', 'an answer without text is empty, not a crash');
   await assert.rejects(client.generate('third', { signal }), /429/);
@@ -154,6 +154,23 @@ test('the client from the environment: none without a key, the default model unl
   const fetchFn = async (url) => { urls.push(url); return { ok: true, status: 200, json: async () => ({}) }; };
   await modelClientFromEnv({ GEMINI_API_KEY: 'k' }, fetchFn).generate('p', {});
   await modelClientFromEnv({ GEMINI_API_KEY: 'k', MODEL_NAME: 'gemini-2.0-flash' }, fetchFn).generate('p', {});
-  assert.match(urls[0], /models\/gemini-2\.5-flash:generateContent$/);
+  assert.match(urls[0], /models\/gemini-3\.5-flash-lite:generateContent$/);
   assert.match(urls[1], /models\/gemini-2\.0-flash:generateContent$/);
+});
+
+test("an error from the model carries Google's reason into the log line, and nothing else", async () => {
+  const answers = [
+    { ok: false, status: 400, json: async () => ({ error: { code: 400, status: 'INVALID_ARGUMENT', message: 'thinking_budget is not supported by this model.' } }) },
+    { ok: false, status: 404, json: async () => ({ error: { message: 'models/x is not found' } }) },
+    { ok: false, status: 502, json: async () => { throw new SyntaxError('Unexpected token <'); } },
+    { ok: false, status: 500, json: async () => ({ error: { status: 'INTERNAL', message: 'x'.repeat(500) } }) },
+  ];
+  const client = createGeminiClient({ apiKey: 'k', model: 'm', fetchFn: async () => answers.shift() });
+  const signal = new AbortController().signal;
+
+  await assert.rejects(client.generate('p', { signal }), { message: 'the model answered 400: INVALID_ARGUMENT thinking_budget is not supported by this model.' });
+  await assert.rejects(client.generate('p', { signal }), { message: 'the model answered 404: models/x is not found' });
+  await assert.rejects(client.generate('p', { signal }), { message: 'the model answered 502' }, 'an HTML error page adds nothing');
+  const long = await client.generate('p', { signal }).catch((err) => err.message);
+  assert.equal(long.length, 'the model answered 500: '.length + 200, 'the reason is cut at 200 characters');
 });
