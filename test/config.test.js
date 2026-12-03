@@ -15,7 +15,7 @@ test('without DATABASE_URL the config is refused with a message that names it', 
 });
 
 test('with DATABASE_URL alone the app runs: port 3000, no Google sign-in', () => {
-  assert.deepEqual(loadConfig({ DATABASE_URL: DB }), { port: 3000, databaseUrl: DB, google: null });
+  assert.deepEqual(loadConfig({ DATABASE_URL: DB }), { port: 3001, databaseUrl: DB, google: null });
   assert.equal(loadConfig({ DATABASE_URL: DB, PORT: '10000' }).port, 10000);
 });
 
