@@ -11,6 +11,8 @@ const { eventRoutes } = require('./routes/events');
 const { registrationRoutes } = require('./routes/registrations');
 const { organizerRoutes } = require('./routes/organizer');
 const { suggestionRoutes } = require('./routes/suggestion');
+const { createGoogleSignIn } = require('./services/google-signin');
+const { googleRoutes } = require('./routes/google');
 const { pageRoutes, messagePage, PUBLIC } = require('./routes/pages');
 const { ping } = require('./data/db');
 
@@ -27,12 +29,13 @@ const NOT_FOUND = 'There is nothing at this address.';
 const UNREADABLE = 'The request could not be read. Check what was sent and try again.';
 const WENT_WRONG = 'Something went wrong on our side. Try again in a moment.';
 
-// `config` comes from src/config.js. Tests pass their own database, clock and model client.
+// `config` comes from src/config.js. Tests pass their own database, clock, model client and Google client.
 function createApp({
   db,
   now,
   config = {},
   modelClient = modelClientFromEnv(process.env, globalThis.fetch),
+  googleSignIn = config.google ? createGoogleSignIn(config.google) : null,
   log = (line) => console.error(line),
 } = {}) {
   const auth = createAuthService(db, { now });
@@ -64,6 +67,7 @@ function createApp({
 
   app.use(loadUser(auth));
   app.use(authRoutes(auth));
+  app.use(googleRoutes(auth, googleSignIn, { log }));
   app.use(eventRoutes(eventsService));
   app.use(registrationRoutes(registrationsService));
   app.use(organizerRoutes(organizerService));
