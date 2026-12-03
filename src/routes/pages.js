@@ -7,6 +7,29 @@ const { requirePageUser } = require('./session');
 const PUBLIC = path.join(__dirname, '..', '..', 'public');
 const page = (name) => (req, res) => res.sendFile(path.join(PUBLIC, name));
 
+const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+// A one-sentence page for an address nobody serves or a request that went wrong.
+function messagePage(message) {
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Club Organiser</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main>
+    <h1>Club Organiser</h1>
+    <p class="alert" role="alert">${escapeHtml(message)}</p>
+    <p><a href="/events">Go to the upcoming events</a></p>
+  </main>
+</body>
+</html>
+`;
+}
+
 function pageRoutes() {
   const router = express.Router();
   router.get('/', (req, res) => res.redirect(302, req.user ? '/events' : '/login'));
@@ -16,4 +39,4 @@ function pageRoutes() {
   return router;
 }
 
-module.exports = { pageRoutes, PUBLIC };
+module.exports = { pageRoutes, messagePage, PUBLIC };
