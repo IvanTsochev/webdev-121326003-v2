@@ -108,9 +108,13 @@ async function migrate(db) {
   return applied;
 }
 
+// Why a database call failed, in a few words. A refused connection to a name with two addresses
+// (localhost: IPv4 and IPv6) is an AggregateError with an empty message and only a code.
+const reasonOf = (err) => err?.message || err?.code || String(err);
+
 // One cheap query, for /health: resolves when the database answers.
 async function ping(db) {
   await db.one('SELECT 1 AS ok');
 }
 
-module.exports = { openDatabase, fromPool, fromPglite, migrate, ping, isId };
+module.exports = { openDatabase, fromPool, fromPglite, migrate, ping, isId, reasonOf };

@@ -14,7 +14,7 @@ const { suggestionRoutes } = require('./routes/suggestion');
 const { createGoogleSignIn } = require('./services/google-signin');
 const { googleRoutes } = require('./routes/google');
 const { pageRoutes, messagePage, PUBLIC } = require('./routes/pages');
-const { ping } = require('./data/db');
+const { ping, reasonOf } = require('./data/db');
 
 // The answer to a request nobody could serve, as JSON for the API and curl, and as a small page
 // for a browser. Never a stack trace.
@@ -56,7 +56,7 @@ function createApp({
       await ping(db);
       res.json({ status: 'ok', db: 'ok' });
     } catch (err) {
-      log(`health: the database did not answer: ${err.message}`);
+      log(`health: the database did not answer: ${reasonOf(err)}`);
       res.status(503).json({ status: 'error', db: 'down' });
     }
   });
