@@ -16,6 +16,7 @@ One row per agent session. In Gemini CLI, type `/stats` before you quit and copy
 | 2026-11-30 | Claude (chat, claude.ai): exercise 3 | | | Subscription, no token counter | |
 | 2026-11-30 | Claude (chat, cloud session): finishing exercise 3 on its own | | | Subscription, no token counter | |
 | 2026-12-03 | Claude (chat, cloud session): exercise 4 code and drafts | | | Subscription, no token counter | |
+| 2026-12-03 | Claude (chat, cloud session): exercise 4 deploy, live checks, two fixes, the drafts | | | Subscription, no token counter | |
 
 Prices: Anthropic API list prices, as computed by `/usage` in Claude Code. The cost also includes cached tokens, which `/usage` lists separately: 353.5k cache read and 10.6k cache write in the first Claude Code session, 134.8k cache read and 14.9k cache write in the experiment.
 

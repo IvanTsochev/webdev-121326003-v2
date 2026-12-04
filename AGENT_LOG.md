@@ -233,4 +233,21 @@ ServiceError става `isError: true` със същото съобщение. 
   - The event titles on `/events` were 24 px tall, under the 44 px touch target; fixed.
   - The tests for the new code were written together with the code, not before it.
 - Not done by the agent, my part: Neon, Render and the Google OAuth client; the secrets; every live check in READINESS.md; the ranking of the gaps; the Architecture table in SPEC.md; my own secret search.
-- TODO (Иван): at least one agent claim about the deployment that turned out false, or "none found".
+- The agent claims about the deployment that turned out false are in the next entry.
+
+## 2026-12-03 · Exercise 4, deploying it myself, with the chat assistant (Claude) guiding
+- Goal: Neon, Docker, the coverage and CI gates, Render, Google sign-in and the live checks.
+- Done by me: the Neon project (Frankfurt) and `DATABASE_URL` in `.env` and in Render; `npm run db:migrate`; the Docker image with the right and with a wrong `DATABASE_URL`; `test.skip` and `port: 3001` on purpose for the red CI runs #16 and #18, and putting them back; the Render service with Auto-Deploy "After CI Checks Pass"; 2-step verification on my Google account, the `club-organiser` project, the OAuth client and the Gemini key; every secret typed into Render myself, none in the chat.
+- Delegated: two small fixes as pull requests #3 and #4, and the drafts of READINESS.md, the screens table in SPEC.md and docs/UI.md, which I read and rewrote.
+- Checkpoints: I merged each pull request only after reading it; I opened `/health` and the site myself after each deploy; Render → Events showed no deploy for the red commit `959f044`.
+- Went wrong, agent claims about the deployment that turned out false:
+  - "Ctrl+C stops the container." It did not: node is process 1 in the container and ignored SIGINT. Fixed in #3.
+  - "gemini-2.5-flash is the model to use." On the live site it answered 404: Google retired it for new keys.
+  - "thinkingBudget: 0 is a safe setting." With gemini-3.5-flash-lite it answered 400, because thinking cannot be switched off there. Both fixed in #4; until then the fallback note kept the form working.
+  - The log line `migrations not applied ()` had an empty reason; fixed in #3.
+- Changed by hand: `MODEL_NAME` in Render to `gemini-3.5-flash-lite`; the command lines that the chat wrapped (`docker run … -e`, `curl … -H`) had to be shortened with variables.
+
+## 2026-12-04 · Exercise 4, the rollback and the waterfall, done by the agent on my computer
+- With my permission the agent used the built-in browser of the Claude desktop app on my computer. I signed in to Render and to the app (as Maria) myself; it never saw a password.
+- Done by the agent: the two commits on `main` for the test (`70a0bce` adds "!" to the heading on `/login`, `f4e2798` removes it); the rollback in Render to the deploy of `70a0bce` (DURATION 10,4 s, the live page changed about 15 s after the click); Auto-Deploy back to "After CI Checks Pass" after Render had switched it off; Manual Deploy of `f4e2798`; the waterfall of `/events` from the browser's Performance API (9 requests, 266 ms); 20 wrong passwords against `/api/login` (20 × 401 in 11.2 s); a sign-up for the past event 5 (201), cancelled again (204).
+- Went wrong: I first said the rollback took 48 seconds without having done it, and the agent put that into the commit message of `f4e2798`. That sentence is false; there was no rollback before 14:52. The real numbers are the ones above and in READINESS.md. The history of `main` is left as it is.

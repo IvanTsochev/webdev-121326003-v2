@@ -65,8 +65,12 @@ A screen that only handles "it worked" is a screen that lies to the user on the 
 <!-- Screenshots of at least the four states of one screen, and of the model feature
      thinking and failing. A link to them is enough; they do not have to be in the repo. -->
 
-The screenshots below were taken by the agent on 2026-12-03 in a local preview (PGlite, a fake model),
-not on the live site. TODO (Ivan): take the same ones on the live site and replace these.
+The screenshots below were taken by the agent on 2026-12-03 in a local preview (PGlite, a fake model).
+On the live site on the same day I saw the model feature fail for real (Gemini answered 404, then 400:
+the form showed "Fill in the event yourself" and kept working), and then succeed after the fix
+("rapid chess night", 20.12.2026 19:00, Room 1234, 12, every field tagged "suggested, check it").
+TODO (Ivan): put my own live screenshots of the four states of `/my-events` and of the model feature
+in `docs/ui/` and link them here.
 
 The four states of `/events`:
 
