@@ -72,8 +72,6 @@ One request, `POST /api/events/:id/registrations` (a member presses "Sign up"), 
 Where the code does not match its own layering: `src/services/registrations.js` still knows two things about the database. It asks for the event row to be locked (`findById(tx, id, { forUpdate: true })`), and it reads Postgres's error code `23505` to recognise a duplicate sign-up. Until Exercise 4 it also ran `BEGIN IMMEDIATE`, `COMMIT` and `ROLLBACK` itself; that part moved into `db.transaction` in `src/data/db.js` when the app moved to Postgres.
 
 ### Screens: where each one is drawn
-<!-- Exercise 4. Draft by the agent from the code and the measurements; Ivan checks every reason
-     against the waterfall and the four states he measured, rewrites it, and removes this comment. -->
 
 | Screen | Where it is drawn | Why | While the data travels |
 |---|---|---|---|
