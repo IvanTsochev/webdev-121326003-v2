@@ -1,72 +1,85 @@
 # Readiness report: Club Organiser
 
-> **Чернова от агента (Claude), 2026-12-03.** Курсът иска този доклад да е написан и проверен от мен (Иван).
-> Агентът попълни фактите, които се виждат от кода и от локалните му проверки, и ги отбеляза с „Агентът:“.
-> Всяко „TODO (Иван)“ е проверка, която правя сам на живия сайт; след това пренаписвам раздела със свои думи
-> и махам тази бележка.
+> Чернова от агента (Claude), попълнена с моите проверки от 2026-12-03. Преди да я предам я прочитам
+> цялата, пренаписвам всичко, което не бих казал така, сам подреждам пропуските в раздел 7 и махам
+> тази бележка. Редовете „TODO (Иван)“ са проверки, които още не съм направил.
 
 ## 1. Live URL and how to verify it
-TODO (Иван): `https://webdev-121326003.onrender.com` (сложи истинския адрес от Render, без наклонена черта накрая).
+https://webdev-121326003.onrender.com
 
-- Отвори `/health`: трябва да отговори `{"status":"ok","db":"ok"}`.
-- Влез като `maria@example.com` с паролата от README.md (тестов акаунт, без истински данни), отвори „Vitosha day hike“ и натисни Sign up.
-- Влез с „Sign in with Google“ в прозорец без запазени данни.
+- `/health` отговаря `{"status":"ok","db":"ok"}`.
+- Влез като `maria@example.com` с паролата от README.md (тестов акаунт без истински данни), отвори „Vitosha day hike“ и натисни Sign up: бутонът става „Signed up“, а свободните места намаляват с едно.
+- Натисни „Sign in with Google“ в прозорец без запазени данни: минаваш през страницата на Google и се връщаш в `/events` вече влязъл.
 
-How I checked: TODO (Иван): отвори адреса в прозорец без запазени данни, мини трите стъпки и запиши колко отне първата заявка (Render спи след 15 минути) и колко втората.
+How I checked: на 2026-12-03 отворих адреса в прозорец Incognito: страницата за вход дойде по https без предупреждение. `curl -s https://webdev-121326003.onrender.com/health` върна `{"status":"ok","db":"ok"}`. Влязох с Google като `Tcochev3@gmail.com` и се озовах в `/events`.
+Заспала услуга: на 2026-12-04 в 12:43:23 UTC браузърът на агента отвори `/login` и Render показа своя екран „Service waking up“; в 12:43:49 пишеше „almost live“, а страницата дойде няколко секунди след това, около 30 s общо. Следващите заявки идват веднага.
 
 ## 2. Environment variables
 
 | Име | За какво служи | Откъде идва стойността | Тайна |
 |---|---|---|---|
-| `DATABASE_URL` | адрес на базата в Neon; без него приложението не тръгва | Neon → проектът → Connect | да |
+| `DATABASE_URL` | адрес на базата в Neon; без него приложението не тръгва | Neon → проектът → Connect (пряката връзка, не pooled) | да |
 | `PORT` | портът, на който слуша | задава го Render; локално 3000 | не |
 | `PUBLIC_BASE_URL` | адресът, към който Google връща потребителя (`…/api/auth/google/callback`) | адресът на услугата в Render | не |
-| `GOOGLE_CLIENT_ID` | OAuth клиентът за „Sign in with Google“ | Google Cloud Console → Credentials | не (но не е за раздаване) |
-| `GOOGLE_CLIENT_SECRET` | тайната на същия клиент | Google Cloud Console → Credentials | да |
-| `GEMINI_API_KEY` | ключ за предложението от обява; без него формата казва „Fill in the event yourself“ | aistudio.google.com | да |
-| `MODEL_NAME` | кой модел; по подразбиране `gemini-3.5-flash-lite` (`gemini-2.5-flash` дава 404 на нови ключове) | избран от мен | не |
+| `GOOGLE_CLIENT_ID` | OAuth клиентът за „Sign in with Google“ | Google Cloud, проект `club-organiser` → Google Auth Platform → Clients | не, но не е за раздаване |
+| `GOOGLE_CLIENT_SECRET` | тайната на същия клиент | същото място, показва се само при създаване | да |
+| `GEMINI_API_KEY` | ключ за „Suggest from announcement“; без него формата казва „Fill in the event yourself“ | aistudio.google.com → API keys | да |
+| `MODEL_NAME` | кой модел; по подразбиране `gemini-3.5-flash-lite` | избран от мен (виж раздел 8) | не |
 | `MCP_TOKEN` | само за MCP сървъра: стойността на бисквитката `sid` | влизане в приложението | да |
 
 Няма `SESSION_SECRET`: бисквитката `sid` не е подписана, а е случаен токен от 32 байта, и в базата се пази само неговият SHA-256 хеш.
 
-How I checked: Агентът: `src/config.js` е единственото място, което чете тези променливи (с изключение на `MCP_TOKEN` в `mcp-server/server.js` и ключа за модела в `src/services/announcement.js`); тестът `npm start with an empty DATABASE_URL stops at once…` в `test/config.test.js` пуска сървъра без `DATABASE_URL` и вижда `missing DATABASE_URL: see .env.example` и код 1.
-TODO (Иван): `DATABASE_URL= npm start` в codespace-а, и същото в Render: махни `DATABASE_URL`, deploy, виж реда в лога, върни я.
+How I checked: `src/config.js` чете всички освен `MCP_TOKEN` (`mcp-server/server.js`) и ключа за модела (`src/services/announcement.js`). В Render са въведени `DATABASE_URL`, `PUBLIC_BASE_URL`, `MODEL_NAME`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` и `GEMINI_API_KEY`, никоя в git. Тестът в `test/config.test.js` пуска сървъра без `DATABASE_URL` и вижда `missing DATABASE_URL: see .env.example`.
+Агентът пусна `DATABASE_URL= node src/server.js`: последният ред е `missing DATABASE_URL: see .env.example`, изходен код 1.
 
 ## 3. What happens when things fail
 
 | Какво се чупи | Какво вижда потребителят | Какво прави приложението |
 | --- | --- | --- |
-| Базата не отговаря | TODO (Иван): какво показва страницата | `/health` дава 503 `{"status":"error","db":"down"}`; заявките, които четат сесията, дават 500 „Something went wrong on our side. Try again in a moment.“; миграциите се опитват пак на 30 s |
-| Лош deploy | TODO (Иван) | Rollback в Render → Events; TODO (Иван): колко секунди отне |
-| Счупен JSON | „The request could not be read. Check what was sent and try again.“ и 400 | грешката отива в лога, никога в отговора |
-| Валидно тяло без вход | „Sign in to continue.“ и 401 | услугата изобщо не се вика |
-| Gemini е спрял, бави се или дава 429 | „Fill in the event yourself“ до бутона; формата работи | след 10 s заявката се прекъсва |
+| Базата не отговаря | „Something went wrong on our side. Try again in a moment.“ и връзка към събитията | `/health` дава 503 `{"status":"error","db":"down"}`; подробностите (`AggregateError [ECONNREFUSED]`) отиват само в лога; миграциите се опитват пак на всеки 30 s |
+| Commit с паднали тестове | нищо: живият сайт остава на последната зелена версия | Auto-Deploy е „After CI Checks Pass“ |
+| Лош deploy | за ~15 s сайтът е на избраната по-стара версия | Rollback в Render → Events: 10,4 s по Render; Render изключва Auto-Deploy, връщам го на „After CI Checks Pass“ |
+| Счупен JSON | 400 и „The request could not be read. Check what was sent and try again.“ | грешката не стига до отговора |
+| Валидно тяло без вход | 401 и „Sign in to continue.“ | услугата изобщо не се вика |
+| Gemini е спрял, бави се, дава 429 или не познава модела | „Fill in the event yourself: the model could not help this time.“, формата работи | заявката се прекъсва след 10 s; в лога: `The model did not answer: …` с причината от Google |
 | Услугата спи (безплатен Render) | до ~50 s нищо, после страницата | Render пуска контейнера наново |
 
-How I checked: Агентът: `test/health.test.js` (база, която хвърля грешка → 503; счупен JSON → 400 без stack trace; неочаквана грешка → 500 и подробностите само в лога).
-TODO (Иван): `docker run … -e DATABASE_URL=postgresql://user:wrong@localhost:5432/none myapp` и `curl -s -i http://localhost:3000/health`; rollback с хронометър; двете `curl` заявки към живия сайт от стъпка 10.
+How I checked:
+- База: `docker run --rm -it -p 3000:3000 --env-file .env -e DATABASE_URL=$BAD myapp` с `BAD=postgresql://user:wrong@localhost:5432/none`; `curl -s -i http://localhost:3000/health` върна `HTTP/1.1 503 Service Unavailable` и `{"status":"error","db":"down"}`; в браузъра излезе изречението от таблицата.
+- CI като преграда: смених очаквана стойност в `test/config.test.js` (3000 → 3001), commit `959f044`: CI #18 червен и в Render → Events няма deploy за него. Върнах я, commit `a529b85`: CI #19 зелен и Render го публикува в 14:26.
+- Счупен JSON и празно тяло: двата `curl -s -i -X POST` към `/api/login` и `/api/events` на живия сайт върнаха `HTTP/2 400` и `HTTP/2 401`.
+- Rollback (2026-12-04): видима промяна в заглавието на `/login` (commit `70a0bce`, „Sign in to Club Organiser!“), после commit `f4e2798`, който я маха. В 14:52:56 в Render → Events → **Rollback** до deploy-а на `70a0bce`: Render отчете DURATION 10,4 s („Rolled back by you via Dashboard“), а живият `/login` показа удивителната в 14:53:11, около 15 s след натискането. Auto-Deploy беше станал **Off**; върнах го на **After CI Checks Pass** и с **Manual Deploy → Deploy latest commit** сайтът беше пак на `f4e2798` в 14:54:46. Действията в Render ги направи агентът във вградения браузър на моя компютър, с мое разрешение, след като аз влязох в Render.
+- Gemini: на живия сайт моделът наистина отказа два пъти: `gemini-2.5-flash` отговори 404, а `gemini-3.5-flash-lite` отговори 400 на настройката `thinkingBudget: 0`. И двата пъти формата показа бележката и продължи да работи.
 
 ## 4. Four states of one screen
-Екранът е `/events`.
+Екранът е `/my-events`.
 
-- Зареждане: „Loading events…“ е в самия HTML, така че се вижда преди всяка заявка.
-- Съдържание: картите със събитията.
-- Празно: „No upcoming events yet.“ и за какво е списъкът.
+- Зареждане: „Loading your sign-ups…“, в самия HTML, така че е на екрана преди всяка заявка.
+- Съдържание: записванията на Мария, всяко с бутон Cancel.
+- Празно: потребител без записвания (моят нов Google акаунт) вижда „You have not signed up for any upcoming events.“, какво ще има тук и връзка към събитията.
 - Грешка: „Could not reach the server, try again“ и бутон Try again.
 
-How I checked: Агентът: локално, с headless Chrome: `/api/events` задържан 3 s, после прекъснат, и база без събития; снимките са в `docs/ui/`.
-TODO (Иван): същото на живия сайт с DevTools → Network → Slow 4G, нов акаунт и Offline; смени снимките.
+How I checked: не на живия сайт, а в локален преглед на агента (същият код, PGlite вместо Neon) с headless Chrome на 2026-12-03: `/api/…` задържан 3 s (зареждане), прекъснат (грешка), база без записвания (празно). Снимките са в `docs/ui/` (снимани на `/events`, който има същите четири състояния). На живия сайт съм виждал само съдържанието; зареждането, празното и грешката не съм ги снимал там.
 
 ## 5. Request waterfall
-Агентът, локално (кешът изключен): 9 заявки. `/events` (HTML) → `styles.css`, `events.js`, `sign-out.js`, `nav.js` едновременно → `signup-result.mjs` чака `events.js`, защото той го импортира → `/api/events`, `/api/my/registrations` и `/api/me/clubs` тръгват едновременно, но едва след като скриптовете са дошли. Най-дългата верига е 4 стъпки: HTML → `events.js` → `signup-result.mjs` → `/api/events`.
+На живия сайт, като Мария, `/events`, 2026-12-04 в 14:58, услугата будна: **9 заявки, Finish 266 ms** (DOMContentLoaded 201 ms). Кешът не е изключен: скриптовете се проверяват отново и идват като 304 (по 300 байта), затова времето е без самото сваляне. Кои чакат:
 
-How I checked: TODO (Иван): на живия сайт, DevTools → Network → Disable cache, презареди `/events` и запиши броя заявки и Finish от долния ред.
+| Заявка | Тръгва (ms) | Свършва (ms) | Чака |
+|---|---|---|---|
+| `/events` (HTML) | 0 | 73 | нищо |
+| `styles.css`, `sign-out.js`, `events.js`, `nav.js` | 78 | 137–144 | HTML-а |
+| `signup-result.mjs` | 140 | 199 | `events.js`, който го импортира |
+| `/api/events`, `/api/my/registrations`, `/api/me/clubs` | 200–201 | 260–266 | `signup-result.mjs`: заявките тръгват чак когато скриптът е готов |
+
+How I checked: агентът прочете `performance.getEntriesByType('navigation' / 'resource')` във вградения браузър, след като аз влязох като Мария. Най-дългата верига е 4 стъпки: HTML → `events.js` → `signup-result.mjs` → `/api/events`. Следваща стъпка, ако някога е бавно: `<link rel="modulepreload">` за `signup-result.mjs`, за да не чака `events.js`.
+
+Локалното измерване на агента от 2026-12-03 даде същото: 9 заявки и същата верига. HTML → `styles.css`, `events.js`, `sign-out.js`, `nav.js` едновременно → `signup-result.mjs` чака `events.js`, защото той го импортира → `/api/events`, `/api/my/registrations` и `/api/me/clubs` тръгват едновременно, но чак след скриптовете. Най-дългата верига е 4 стъпки: HTML → `events.js` → `signup-result.mjs` → `/api/events`.
 
 ## 6. Security basics checked
 
 - HTTPS навсякъде: Render дава https; бисквитките са `Secure`, защото приложението вижда https зад proxy-то (`trust proxy`).
-- Бисквитката `sid`: `HttpOnly` (JavaScript на страницата не може да я прочете, значи XSS не може да я открадне), `SameSite=Lax` (не се праща при POST от чужд сайт, което спира CSRF към API-то), `Secure` (само по https), `Path=/`, изтича след 7 дни, а изходът я изтрива и на сървъра.
-- Бисквитката `google_signin`: `HttpOnly`, `SameSite=Lax`, `Path=/api/auth/google`, 10 минути; държи `state` (спира login CSRF) и PKCE `verifier` (откраднат code не става без него).
+- Бисквитката `sid`: `HttpOnly` (JavaScript на страницата не може да я прочете, така XSS не може да я открадне), `SameSite=Lax` (не се праща при POST от чужд сайт, което спира CSRF към API-то), `Secure` (само по https), `Path=/`, изтича след 7 дни, а Sign out я изтрива и на сървъра.
+- Бисквитката `google_signin`: `HttpOnly`, `SameSite=Lax`, `Path=/api/auth/google`, 10 минути. Държи `state`, който спира login CSRF, и PKCE `verifier`, без който откраднат code не върши работа.
 
 Всеки endpoint, който пише:
 
@@ -77,39 +90,42 @@ How I checked: TODO (Иван): на живия сайт, DevTools → Network �
 | `POST /api/events` | `requireApiUser`, `src/routes/organizer.js` | `assertOrganizer` в `createEvent` → 403 (AC-5) |
 | `PATCH /api/events/:id` | `requireApiUser` | `assertOrganizer(userId, row.club_id)` в `updateEvent` → 403 (AC-7) |
 | `POST /api/events/suggestion` | `requireApiUser`, `src/routes/suggestion.js` | член, който не организира клуб → 403 |
-| `POST /api/logout` | няма какво да откаже: без сесия не трие нищо | трие само сесията от собствената бисквитка |
+| `POST /api/logout` | без сесия не трие нищо | трие само сесията от собствената бисквитка |
 
-How I checked: Агентът: търсене на тайни във файловете и в цялата история на git (27 commit-а) с двете команди от упражнението и с шаблони за ключове на Google, Neon и GitHub: намерени са само редове с код (`password: form.password.value`, `const token = crypto…`), нито една истинска стойност. Тестовете за AC-5, AC-7, AC-16 и AC-19 пробват всеки отказ.
-TODO (Иван): пусни сам `git log -p | grep -i -E "secret|password|token|api_key"`; на живия сайт влез като Georgi и опитай да изтриеш записването на Maria (`DELETE /api/registrations/<id>`); запиши какво се случи.
+How I checked:
+- На живия сайт влязох като Георги и в DevTools → Console пуснах `fetch('/api/registrations/1', { method: 'DELETE' })` срещу записването на Мария: `403 {"error":"You can only cancel your own sign-up."}`, и то остана.
+- Без вход `POST /api/events` върна 401 (раздел 3).
+- Агентът претърси файловете и цялата история на git (27 commit-а) с двете команди от упражнението и с шаблони за ключове на Google, Neon и GitHub: само редове с код, нито една истинска стойност.
+- TODO (Иван): моето търсене: `git log -p | grep -i -E "secret|password|token|api_key"` и по-точното от упражнението.
 
 ## 7. Known gaps, ranked by risk
-TODO (Иван): подредбата е мое решение. Това е предложението на агента; провери всяко и го пренареди.
+TODO (Иван): подредбата е моя. Това е предложението на агента: проверявам всеки ред и го пренареждам.
 
-1. **Входът няма ограничение на опитите.** `POST /api/login` приема грешни пароли толкова бързо, колкото пристигат.
+1. **Входът няма ограничение на опитите.** `POST /api/login` приема грешни пароли толкова бързо, колкото пристигат, така че парола може да се налучка.
    Следваща стъпка: отказ за 15 минути след 10 грешни опита за един адрес, с тест.
-   How I checked: TODO (Иван): цикъл с `curl` към живия сайт, брой 401 и време.
-2. **Записване за събитие, което вече е започнало.** `/events` скрива миналите събития, но `POST /api/events/5/registrations` (събитие отпреди 10 дни) не се отказва от услугата.
+   How I checked: на 2026-12-04 от браузъра на агента на живия сайт: 20 заявки `POST /api/login` за `maria@example.com` с грешни пароли за 11.2 s; всичките 20 получиха 401, нито една не беше отказана (429). В `src/routes/auth.js` и `src/services/auth.js` няма брояч.
+2. **Записване за събитие, което вече е минало.** `/events` скрива миналите събития, но `POST /api/events/5/registrations` за събитие отпреди 10 дни минава.
    Следваща стъпка: правило в `signUp` и тест.
-   How I checked: TODO (Иван): `curl` с бисквитката си към събитие 5.
-3. **Предложението от модела няма ограничение.** Всеки организатор може да вика `POST /api/events/suggestion` без лимит, а безплатната квота на Gemini е обща.
-   Следваща стъпка: най-много N заявки на минута на потребител.
-4. **Безплатният Render заспива** след 15 минути без трафик, а Neon спира изчисленията: първата заявка след пауза отнема до около минута.
-5. **Изтеклите сесии не се трият** от таблицата `sessions`; тя само расте.
-6. **Няма заглавки за сигурност** като `Content-Security-Policy`.
-7. **MCP сървърът не е качен** (виж раздел 9).
+   How I checked: на 2026-12-04 на живия сайт, като Мария: събитие 5 „Last month's robot demo“ (2026-11-23) прие `POST /api/events/5/registrations` с 201 „You are signed up“; записването веднага беше изтрито (204).
+3. **Моделът може да изчезне под нас.** Днес `gemini-2.5-flash` започна да отговаря 404 на нов ключ, без промяна в кода. Приложението оцеля заради резервния вариант и защото моделът е в `MODEL_NAME`.
+   Следваща стъпка: при смяна на ключ да пробвам предложението веднага; да следя `The model did not answer` в логовете.
+4. **Предложението от модела няма ограничение.** Всеки организатор може да вика `POST /api/events/suggestion` без лимит, а безплатната квота на Gemini е една за целия проект.
+   Следваща стъпка: най-много N заявки на минута за потребител.
+5. **Безплатният Render заспива** след 15 минути без трафик, а Neon спира изчисленията: първата заявка след пауза отнема до около минута.
+6. **Изтеклите сесии не се трият** от таблицата `sessions`; тя само расте.
+7. **Няма заглавки за сигурност** като `Content-Security-Policy`.
+8. **MCP сървърът не е качен** (виж раздел 9).
 
 ## 8. Model feature
-- **What leaves the app:** само текстът на обявата, който организаторът е поставил, и днешната дата. Нищо за членовете (имена, адреси, записвания) не се изпраща. На безплатния план Google използва заявките, за да подобрява продуктите си, затова организаторът не бива да поставя лични данни в обявата.
-- **Cost per request:** около 300 входни и 60 изходни токена (обява от ~5 реда), плюс малко „thinking“ токени: Gemini 3.5 Flash-Lite винаги мисли поне на ниво `minimal`, а тези токени се плащат като изходни. По цената на `gemini-3.5-flash-lite` на 2026-12-03 ($0.30 за 1M входни и $2.50 за 1M изходни токена, thinking включен, на платения план) това е около $0.0003 на предложение; на безплатния план е $0. TODO (Иван): в AI Studio → Usage виж колко токена е отнела една истинска заявка и смени числата.
+- **What leaves the app:** само текстът на обявата, който организаторът поставя, и днешната дата. Нищо за членовете (имена, адреси, записвания). На безплатния план Google използва заявките, за да подобрява продуктите си, затова в обявата не се слагат лични данни.
+- **Cost per request:** около 300 входни и 60 изходни токена за обява от ~5 реда, плюс малко „thinking“ токени: Gemini 3.5 Flash-Lite винаги мисли поне на ниво `minimal`, а тези токени се плащат като изходни. По цената на `gemini-3.5-flash-lite` на 2026-12-03 ($0.30 за 1M входни и $2.50 за 1M изходни токена, thinking включен, платен план) това е около $0.0003 на предложение; на безплатния план е $0.
 - **When the provider is down:** формата пише „Fill in the event yourself: the model could not help this time.“ и работи както обикновено. Нищо не се записва, докато организаторът не натисне „Create event“.
 
-How I checked: Агентът: тестовете в `test/announcement.service.test.js` (без ключ, timeout, 429, безсмислен отговор); локален преглед с фалшив модел, снимки `docs/ui/model-*.png`; цената е от https://aistudio.google.com/docs/pricing на 2026-12-03.
-TODO (Иван): на живия сайт с ключ, без ключ (махни `GEMINI_API_KEY` в Render) и запиши какво видя.
+How I checked: на живия сайт обявата „Chess Club: rapid chess night on 20 December at 19:00 in Room 1234, 12 places. Bring a friend!“ попълни „rapid chess night“, 20.12.2026 19:00, Room 1234 и 12, всяко с етикет „suggested, check it“. Преди поправката моделът отказа (404, после 400) и видях бележката. Цената е от https://aistudio.google.com/docs/pricing на 2026-12-03. TODO (Иван): в AI Studio → Usage колко токена отне една заявка.
 
 ## 9. MCP
-- Инструменти: `list_upcoming_events`, `find_event`, `sign_up_for_event`, `list_registrations` (и `find_lecture`, `list_clubs` от упражнение 1).
+- Инструменти: `list_upcoming_events`, `find_event`, `sign_up_for_event`, `list_registrations` и `find_lecture` и `list_clubs` от упражнение 1.
 - Кой може да ги вика: който има `MCP_TOKEN`, тоест стойността на бисквитката `sid` на някой потребител. Токенът дава точно това, което този потребител може в браузъра, за 7 дни, защото всеки инструмент вика същата услуга като HTTP API-то. `list_registrations` отказва на член и на организатор на друг клуб.
-- MCP сървърът **не е качен** в Render: той говори през stdio и е за агент на собствения ми компютър или в codespace-а. Пуснат там срещу Neon, той пише в същата база.
+- MCP сървърът **не е качен** в Render: той говори през stdio и е за агент на моя компютър или в codespace-а. Пуснат там с `DATABASE_URL` от Neon, той пише в същата база като сайта, през същите правила.
 
-How I checked: Агентът: `test/mcp.test.js` и `test/mcp-organizer.test.js`; CI задачата `mcp`.
-TODO (Иван): пусни `npm run --silent mcp` в codespace-а с `MCP_TOKEN` и `DATABASE_URL` от secrets и извикай `list_upcoming_events` от Gemini CLI.
+How I checked: `test/mcp.test.js` и `test/mcp-organizer.test.js` (инструмент, който вика услугата, и отказ на член), и CI задачата `mcp` на всеки push.

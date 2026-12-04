@@ -71,6 +71,18 @@ One request, `POST /api/events/:id/registrations` (a member presses "Sign up"), 
 
 Where the code does not match its own layering: `src/services/registrations.js` still knows two things about the database. It asks for the event row to be locked (`findById(tx, id, { forUpdate: true })`), and it reads Postgres's error code `23505` to recognise a duplicate sign-up. Until Exercise 4 it also ran `BEGIN IMMEDIATE`, `COMMIT` and `ROLLBACK` itself; that part moved into `db.transaction` in `src/data/db.js` when the app moved to Postgres.
 
+### Screens: where each one is drawn
+<!-- Exercise 4. Draft by the agent from the code and the measurements; Ivan checks every reason
+     against the waterfall and the four states he measured, rewrites it, and removes this comment. -->
+
+| Screen | Where it is drawn | Why | While the data travels |
+|---|---|---|---|
+| `/login` | the server sends a static page; nothing to fetch | the form needs no data; only the reason after a failed Google sign-in (`?error=`) is read in the browser | the form is there at once |
+| `/events` | in the browser: `events.js` asks `/api/events`, `/api/my/registrations` and `/api/me/clubs` | after "Sign up" one card changes (free places, "Signed up") without reloading the page, and the same JSON API serves the MCP server | "Loading events…" is in the HTML, in a box that keeps its height, so nothing jumps when the list arrives |
+| `/events/:id` | in the browser: three requests at once, then the sign-ups list only for an organizer of the club | the server decides who may see the list (AC-6); the page only asks and shows what it gets | a grey skeleton the size of the card, then "Loading the sign-ups…" under it |
+| `/my-events` | in the browser: `/api/my/registrations` | "Cancel" removes one row without a reload | "Loading your sign-ups…" |
+| `/organizer/events/new` and `/organizer/events/:id/edit` | in the browser: `/api/me/clubs`, and `/api/events/:id` when editing | the model's suggestion fills the form in place, and nothing is saved until "Create event" | "Loading your clubs…"; while the model works, "Reading the announcement…" on the button |
+
 ## Acceptance criteria
 <!-- Every criterion carries an id. A test proves it by naming that id in its title, for example
      test('AC-3 a booking that overlaps another is refused with 409', ...).
