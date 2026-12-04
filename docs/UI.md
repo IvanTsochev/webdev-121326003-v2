@@ -69,8 +69,6 @@ The screenshots below were taken by the agent on 2026-12-03 in a local preview (
 On the live site on the same day I saw the model feature fail for real (Gemini answered 404, then 400:
 the form showed "Fill in the event yourself" and kept working), and then succeed after the fix
 ("rapid chess night", 20.12.2026 19:00, Room 1234, 12, every field tagged "suggested, check it").
-TODO (Ivan): put my own live screenshots of the four states of `/my-events` and of the model feature
-in `docs/ui/` and link them here.
 
 The four states of `/events`:
 

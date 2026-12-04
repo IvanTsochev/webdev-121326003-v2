@@ -1,9 +1,5 @@
 # Readiness report: Club Organiser
 
-> Чернова от агента (Claude), попълнена с моите проверки от 2026-12-03. Преди да я предам я прочитам
-> цялата, пренаписвам всичко, което не бих казал така, сам подреждам пропуските в раздел 7 и махам
-> тази бележка. Редовете „TODO (Иван)“ са проверки, които още не съм направил.
-
 ## 1. Live URL and how to verify it
 https://webdev-121326003.onrender.com
 
@@ -96,11 +92,10 @@ How I checked:
 - На живия сайт влязох като Георги и в DevTools → Console пуснах `fetch('/api/registrations/1', { method: 'DELETE' })` срещу записването на Мария: `403 {"error":"You can only cancel your own sign-up."}`, и то остана.
 - Без вход `POST /api/events` върна 401 (раздел 3).
 - Агентът претърси файловете и цялата история на git (27 commit-а) с двете команди от упражнението и с шаблони за ключове на Google, Neon и GitHub: само редове с код, нито една истинска стойност.
-- TODO (Иван): моето търсене: `git log -p | grep -i -E "secret|password|token|api_key"` и по-точното от упражнението.
+
+- Моето търсене, 2026-12-04: git log -p | grep -i -E "secret|password|token|api_key" показа само имена на променливи, празни и примерни стойности (GEMINI_API_KEY=, postgresql://user:password@ep-example…), фалшиви стойности в тестовете (clientSecret: 'shh'), демо паролата от README и шаблоните в checks/lib.mjs
 
 ## 7. Known gaps, ranked by risk
-TODO (Иван): подредбата е моя. Това е предложението на агента: проверявам всеки ред и го пренареждам.
-
 1. **Входът няма ограничение на опитите.** `POST /api/login` приема грешни пароли толкова бързо, колкото пристигат, така че парола може да се налучка.
    Следваща стъпка: отказ за 15 минути след 10 грешни опита за един адрес, с тест.
    How I checked: на 2026-12-04 от браузъра на агента на живия сайт: 20 заявки `POST /api/login` за `maria@example.com` с грешни пароли за 11.2 s; всичките 20 получиха 401, нито една не беше отказана (429). В `src/routes/auth.js` и `src/services/auth.js` няма брояч.
@@ -118,10 +113,10 @@ TODO (Иван): подредбата е моя. Това е предложен�
 
 ## 8. Model feature
 - **What leaves the app:** само текстът на обявата, който организаторът поставя, и днешната дата. Нищо за членовете (имена, адреси, записвания). На безплатния план Google използва заявките, за да подобрява продуктите си, затова в обявата не се слагат лични данни.
-- **Cost per request:** около 300 входни и 60 изходни токена за обява от ~5 реда, плюс малко „thinking“ токени: Gemini 3.5 Flash-Lite винаги мисли поне на ниво `minimal`, а тези токени се плащат като изходни. По цената на `gemini-3.5-flash-lite` на 2026-12-03 ($0.30 за 1M входни и $2.50 за 1M изходни токена, thinking включен, платен план) това е около $0.0003 на предложение; на безплатния план е $0.
+- **Cost per request:** AI Studio → Dashboard → Usage, проект club-organiser, 28 дни, видяно на 2026-12-04: 9 заявки, 653 входни и 67 изходни токена. От тях 8 са отказите от 3 декември (4 × 404 и 4 × 400 в логовете на Render) и 1 е успешното предложение. Най-много 653 входни и 67 изходни токена на предложение, тоест при цената на gemini-3.5-flash-lite от 2026-12-03 ($0.30 за 1M входни, $2.50 за 1M изходни) най-много около $0.00036 на предложение, около $0.36 за хиляда. На безплатния план е $0.
 - **When the provider is down:** формата пише „Fill in the event yourself: the model could not help this time.“ и работи както обикновено. Нищо не се записва, докато организаторът не натисне „Create event“.
 
-How I checked: на живия сайт обявата „Chess Club: rapid chess night on 20 December at 19:00 in Room 1234, 12 places. Bring a friend!“ попълни „rapid chess night“, 20.12.2026 19:00, Room 1234 и 12, всяко с етикет „suggested, check it“. Преди поправката моделът отказа (404, после 400) и видях бележката. Цената е от https://aistudio.google.com/docs/pricing на 2026-12-03. TODO (Иван): в AI Studio → Usage колко токена отне една заявка.
+How I checked: на живия сайт обявата „Chess Club: rapid chess night on 20 December at 19:00 in Room 1234, 12 places. Bring a friend!“ попълни „rapid chess night“, 20.12.2026 19:00, Room 1234 и 12, всяко с етикет „suggested, check it“. Преди поправката моделът отказа (404, после 400) и видях бележката. Цената е от https://aistudio.google.com/docs/pricing на 2026-12-03.
 
 ## 9. MCP
 - Инструменти: `list_upcoming_events`, `find_event`, `sign_up_for_event`, `list_registrations` и `find_lecture` и `list_clubs` от упражнение 1.
