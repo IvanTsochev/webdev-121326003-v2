@@ -23,4 +23,6 @@ Prices: Anthropic API list prices, as computed by `/usage` in Claude Code. The c
 Exercise 2 cached tokens: 22.7k read and 15.7k write (reads AGENTS.md), 2.4M read and 74.3k write (plan and slice 1).
 Exercise 3 cached tokens: 8.0M read and 144.0k write (plan and slice 2), 1.5M read and 61.5k write (slice 3, steps 1–2).
 
-| 2026-12-04 | Claude (chat, cloud session): exercise 4 rollback, waterfall, docs | | | Subscription, no token counter | |
+| 2026-12-04 | Claude (chat, cloud session): exercise 4 rollback, waterfall, docs | | | Subscription, no token counter | || 2026-12-05 | Claude (chat, cloud session): exercise 5 review A of Radostin's project, REVIEW.md draft | | | Subscription, no token counter | |
+| 2026-12-06 | Copilot Chat in Radostin's codespace (Copilot Free, Copilot Fusion → GPT-6 Luna): review B | | | 1.2 | |
+| 2026-12-06 | Claude (chat, cloud session): exercise 5 review B on my computer, fixes for R1–R14 | | | Subscription, no token counter | |

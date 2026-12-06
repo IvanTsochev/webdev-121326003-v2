@@ -251,3 +251,18 @@ ServiceError става `isError: true` със същото съобщение. 
 - With my permission the agent used the built-in browser of the Claude desktop app on my computer. I signed in to Render and to the app (as Maria) myself; it never saw a password.
 - Done by the agent: the two commits on `main` for the test (`70a0bce` adds "!" to the heading on `/login`, `f4e2798` removes it); the rollback in Render to the deploy of `70a0bce` (DURATION 10,4 s, the live page changed about 15 s after the click); Auto-Deploy back to "After CI Checks Pass" after Render had switched it off; Manual Deploy of `f4e2798`; the waterfall of `/events` from the browser's Performance API (9 requests, 266 ms); 20 wrong passwords against `/api/login` (20 × 401 in 11.2 s); a sign-up for the past event 5 (201), cancelled again (204).
 - Went wrong: I first said the rollback took 48 seconds without having done it, and the agent put that into the commit message of `f4e2798`. That sentence is false; there was no rollback before 14:52. The real numbers are the ones above and in READINESS.md. The history of `main` is left as it is.
+
+## 2026-12-05 / 2026-12-06 · Exercise 5, the review of Radostin's project and the fixes to mine, with the chat assistant (Claude)
+- Review A (Claude): the agent cloned `RadostinPavlov/webdev-121326045` at `6b4c11a` into its own cloud workspace and ran a copy there (Postgres 16, the repo's `db:setup`, no model key). It sent no request to his live site. It wrote 18 findings with evidence (curl, headless Chrome, a second copy for the Google callback) and the draft of `REVIEW.md`.
+- My calls on review A: the agent proposed a severity and a verdict for each finding in a separate file. I made R13, R16 and R17 confirmed, R12 low, removed R18 (only Radostin can confirm it), and took the rest as proposed. I sent Radostin the serious one (his seed password on the live site) privately.
+- Review B: with my permission the agent drove the built-in browser on my computer. It created a codespace on Radostin's repo, checked that my Codespaces secrets could not reach it, and trusted the folder with my approval.
+  - Gemini CLI did not work out. The browser pane cannot paste, so I could not paste the sign-in code; I pasted it into the chat instead, the agent refused to type it, and it had expired.
+  - I approved turning on Copilot Free. Copilot Chat (Copilot Fusion → GPT-6 Luna) ran the review B prompt, asked for no command or edit, cost 1.2 credits and found nothing.
+- Fixes to my project after Radostin's review: the agent wrote every change in the branch `ex5-review`. For R1, R2, R3, R4, R6, R8, R9, R10 and R14 the failing test went first as `test(Rn)` and CI was red for each before `fix(Rn)` went green.
+- My calls on the fixes:
+  - DEMO_PASSWORD for R1.
+  - R7 accepted as a known risk.
+  - For R3, two old tests were moving their clock past the seed's events; I approved changing their setup (`b37415f`), with no assertion changed.
+- Disputed: R5's "only 3 screenshots": all 10 were in git at `6757ce4`; the agent added a test that checks it.
+- Checked by the agent: transparencyreport.google.com marks my live site as unsafe (R14), 2026-12-06.
+- Not done yet, my part: `DEMO_PASSWORD` in Render, the Search Console verification and review request, the live checks after the deploy, my own manual review of Radostin's project, three UI.md items checked by hand, DEFENSE.md.
