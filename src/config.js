@@ -3,11 +3,16 @@
 // Required: DATABASE_URL. Without it the app cannot do anything, so it refuses to start.
 // Optional: the Google sign-in (all three of GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and
 // PUBLIC_BASE_URL, or none: without them the Google button says it is not set up), and the
-// model key (without GEMINI_API_KEY the form says "Fill in the event yourself").
+// model key (without GEMINI_API_KEY the form says "Fill in the event yourself"), and DEMO_PASSWORD
+// (without it the demo accounts cannot sign in with a password, review R1).
+
+const DEMO_PASSWORD_MIN = 12;
+// The demo password the seed had. It is in git history, so it is refused as DEMO_PASSWORD.
+const PUBLISHED_DEMO_PASSWORD = 'club-demo-2026';
 
 class ConfigError extends Error {
-  constructor(missing) {
-    super(`missing ${missing.join(', ')}: see .env.example`);
+  constructor(missing, message = `missing ${missing.join(', ')}: see .env.example`) {
+    super(message);
     this.name = 'ConfigError';
     this.missing = missing;
   }
@@ -37,10 +42,21 @@ function loadConfig(env) {
   }
 
   if (missing.length > 0) throw new ConfigError(missing);
+
+  // The demo accounts organise clubs, so their password must be one nobody can guess (review R1).
+  const demoPassword = value(env, 'DEMO_PASSWORD');
+  if (demoPassword && demoPassword.length < DEMO_PASSWORD_MIN) {
+    throw new ConfigError([], `DEMO_PASSWORD is shorter than ${DEMO_PASSWORD_MIN} characters: see .env.example`);
+  }
+  if (demoPassword === PUBLISHED_DEMO_PASSWORD) {
+    throw new ConfigError([], 'DEMO_PASSWORD is the password published in git: choose your own, see .env.example');
+  }
   return {
     port: Number(value(env, 'PORT')) || 3000,
     databaseUrl,
     google,
+    // Only present when set, so a config without it reads exactly as before.
+    ...(demoPassword ? { demoPassword } : {}),
   };
 }
 

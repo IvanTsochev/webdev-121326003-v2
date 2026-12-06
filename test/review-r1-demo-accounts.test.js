@@ -37,6 +37,8 @@ test('R1 DEMO_PASSWORD is read from the environment, and a short one is refused 
   assert.equal(loadConfig({ DATABASE_URL: DB, DEMO_PASSWORD: `  ${PRIVATE} ` }).demoPassword, PRIVATE);
   assert.throws(() => loadConfig({ DATABASE_URL: DB, DEMO_PASSWORD: 'short' }),
     { message: 'DEMO_PASSWORD is shorter than 12 characters: see .env.example' });
+  assert.throws(() => loadConfig({ DATABASE_URL: DB, DEMO_PASSWORD }),
+    { message: 'DEMO_PASSWORD is the password published in git: choose your own, see .env.example' });
 });
 
 test('R1 README.md no longer prints the demo password', () => {

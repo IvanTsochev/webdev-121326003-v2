@@ -49,7 +49,7 @@ in at Exercise 4. The self-checks read both.
 
 ## Club Organiser: demo accounts
 
-`npm run db:migrate` (or `npm start`) seeds two member accounts. Both use the demo password `club-demo-2026`; the database stores only its bcrypt hash. It is a demo value, not a secret: never reuse it for a real account.
+`npm run db:migrate` (or `npm start`) seeds two demo accounts; Maria organises Chess Club and Georgi organises Robotics Club. Their password is not in this repository: on every start the server sets it from `DEMO_PASSWORD` (at least 12 characters, kept in Render and in your local `.env`). Without `DEMO_PASSWORD` the two accounts cannot sign in with a password. The password the seed once had is in git history, so it is never accepted (review R1).
 
 | Email | Name |
 |---|---|
