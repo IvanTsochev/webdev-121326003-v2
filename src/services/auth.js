@@ -32,7 +32,9 @@ function createAuthService(db, { now = () => new Date() } = {}) {
   }
 
   // A new session for the user: { token, user, expiresAt }. Only the token's hash is stored.
+  // Expired sessions are deleted first, so the table does not only grow (review R9).
   async function startSession(user) {
+    await sessions.removeExpired(db, now().toISOString());
     const token = crypto.randomBytes(32).toString('base64url');
     const expiresAt = new Date(now().getTime() + SESSION_DAYS * 24 * 60 * 60 * 1000);
     await sessions.create(db, hashToken(token), user.id, expiresAt.toISOString());

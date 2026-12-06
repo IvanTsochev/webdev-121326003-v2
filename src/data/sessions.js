@@ -19,4 +19,9 @@ async function remove(db, tokenHash) {
   await db.query('DELETE FROM sessions WHERE token = $1', [tokenHash]);
 }
 
-module.exports = { create, findUser, remove };
+// Deletes every session that no longer works: findUser accepts only expires_at > now (review R9).
+async function removeExpired(db, nowIso) {
+  await db.query('DELETE FROM sessions WHERE expires_at <= $1', [nowIso]);
+}
+
+module.exports = { create, findUser, remove, removeExpired };
