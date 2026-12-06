@@ -45,6 +45,16 @@ function createApp({
   const announcementService = createAnnouncementService(db, { client: modelClient, now });
   const app = express();
   app.disable('x-powered-by');
+  // Review R10: no other site may show these pages inside an <iframe> (clickjacking), and the
+  // browser must not guess a content type. First of all, so /health and the 404 say it too.
+  app.use((req, res, next) => {
+    res.set({
+      'X-Frame-Options': 'DENY',
+      'Content-Security-Policy': "frame-ancestors 'none'",
+      'X-Content-Type-Options': 'nosniff',
+    });
+    next();
+  });
   // Codespaces and Render sit behind a proxy that terminates https.
   app.set('trust proxy', 1);
 
@@ -60,6 +70,13 @@ function createApp({
       res.status(503).json({ status: 'error', db: 'down' });
     }
   });
+
+  // Review R14: Google Search Console proves who owns the site with one file it names. Only that
+  // name, which src/config.js has checked; every other .html stays 404 below.
+  if (config.googleSiteVerification) {
+    const file = config.googleSiteVerification;
+    app.get(`/${file}`, (req, res) => res.type('html').send(`google-site-verification: ${file}`));
+  }
 
   // Scripts and styles only; pages go through pageRoutes and their guards.
   app.use((req, res, next) => (/\.html?$/i.test(req.path) ? sendProblem(req, res, 404, NOT_FOUND) : next()));

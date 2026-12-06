@@ -6,6 +6,7 @@ const { ServiceError } = require('./errors');
 const NOT_FOUND = () => new ServiceError('not_found', 'There is no such event.');
 const FULL = () => new ServiceError('event_full', 'This event is full');
 const ALREADY = () => new ServiceError('already_signed_up', 'You are already signed up');
+const STARTED = () => new ServiceError('event_started', 'This event has already started.');
 const NO_REGISTRATION = () => new ServiceError('not_found', 'There is no such sign-up.');
 const NOT_YOURS = () => new ServiceError('forbidden', 'You can only cancel your own sign-up.');
 // Postgres's code for a row that breaks a UNIQUE constraint.
@@ -20,6 +21,8 @@ function createRegistrationsService(db, { now = () => new Date() } = {}) {
       return await db.transaction(async (tx) => {
         const event = await events.findById(tx, eventId, { forUpdate: true });
         if (!event) throw NOT_FOUND();
+        // Only events that have not started: the rule lives here, so HTTP and MCP both keep it (review R2).
+        if (new Date(event.starts_at) <= now()) throw STARTED();
         if (await registrations.findByEventAndUser(tx, eventId, userId)) throw ALREADY();
         if (event.taken >= event.capacity) throw FULL();
         const id = await registrations.insert(tx, eventId, userId);

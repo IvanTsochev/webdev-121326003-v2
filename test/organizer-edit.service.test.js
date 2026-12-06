@@ -13,6 +13,10 @@ const NOW = '2027-01-10T12:00:00.000Z';
 
 async function setup() {
   const db = await openTestDatabase();
+  // The seed's dates are relative to when the migration ran, so from this test's clock they would all
+  // have started already. Each one keeps its distance but is moved onto the clock, so event 1 is still
+  // upcoming and event 5 still past (Exercise 5, review R3: an event that has started cannot be edited).
+  await db.query('UPDATE events SET starts_at = starts_at - now() + $1::timestamptz', [NOW]);
   const service = createOrganizerService(db, { now: () => new Date(NOW) });
   return { db, service };
 }

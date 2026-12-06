@@ -64,8 +64,9 @@ function validatePatch(patch, now, taken) {
 
 function createOrganizerService(db, { now = () => new Date() } = {}) {
   // Throws forbidden unless the user organises the club. An unknown club is nobody's club.
-  async function assertOrganizer(userId, clubId, message) {
-    if (!Number.isInteger(clubId) || !(await organizers.isOrganizer(db, userId, clubId))) {
+  // `handle` is the database or the transaction the caller is in.
+  async function assertOrganizer(userId, clubId, message, handle = db) {
+    if (!Number.isInteger(clubId) || !(await organizers.isOrganizer(handle, userId, clubId))) {
       throw new ServiceError('forbidden', message);
     }
   }
@@ -80,20 +81,28 @@ function createOrganizerService(db, { now = () => new Date() } = {}) {
   }
 
   // The event, or throws not_found. Who may touch it is decided from this row, never from the request.
-  async function existingEvent(eventId) {
-    const row = await events.findById(db, eventId);
+  async function existingEvent(eventId, handle = db, options = {}) {
+    const row = await events.findById(handle, eventId, options);
     if (!row) throw new ServiceError('not_found', 'There is no such event.');
     return row;
   }
 
   // Changes an event of a club the user organises. Order: not_found, then forbidden, then
-  // invalid_event, so somebody else learns nothing from the validation.
-  async function updateEvent(userId, eventId, patch) {
-    const row = await existingEvent(eventId);
-    await assertOrganizer(userId, row.club_id, 'You can only edit events of a club you organise.');
-    const clean = validatePatch(patch ?? {}, now(), row.taken);
-    await events.update(db, eventId, clean);
-    return toEvent(await events.findById(db, eventId));
+  // event_started, then invalid_event, so somebody else learns nothing. The event row stays locked
+  // until the transaction ends, the same lock a sign-up takes, so a new limit is compared with the
+  // members signed up at that moment and not a moment before (review R6).
+  function updateEvent(userId, eventId, patch) {
+    return db.transaction(async (tx) => {
+      const row = await existingEvent(eventId, tx, { forUpdate: true });
+      await assertOrganizer(userId, row.club_id, 'You can only edit events of a club you organise.', tx);
+      // After the organizer check, so somebody else learns nothing from it (review R3).
+      if (new Date(row.starts_at) <= now()) {
+        throw new ServiceError('event_started', 'This event has already started, so it can no longer be changed.');
+      }
+      const clean = validatePatch(patch ?? {}, now(), row.taken);
+      await events.update(tx, eventId, clean);
+      return toEvent(await events.findById(tx, eventId));
+    });
   }
 
   // Who signed up for an event of a club the user organises: id and name only.

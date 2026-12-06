@@ -22,4 +22,12 @@ async function insertGoogleUser(db, { email, name, googleId }) {
   return { id: row.id, email, name };
 }
 
-module.exports = { findByEmail, findByGoogleId, setGoogleId, insertGoogleUser };
+// Gives the listed accounts a new password hash (the demo accounts at start-up, review R1).
+async function setPasswordHash(db, emails, passwordHash) {
+  await db.query('UPDATE users SET password_hash = $1 WHERE lower(email) = ANY($2::text[])', [
+    passwordHash,
+    emails.map((email) => email.toLowerCase()),
+  ]);
+}
+
+module.exports = { findByEmail, findByGoogleId, setGoogleId, insertGoogleUser, setPasswordHash };
