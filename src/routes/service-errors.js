@@ -14,6 +14,7 @@ const STATUS = {
   already_signed_up: 409,
   account_conflict: 409,
   too_many_attempts: 429,
+  too_many_requests: 429,
 };
 
 function sendServiceError(err, res, next) {

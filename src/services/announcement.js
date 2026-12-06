@@ -118,6 +118,12 @@ function checkSuggestion(answer, today) {
   return Object.keys(suggestion).length > 0 ? suggestion : null;
 }
 
+// Review R8: the free model quota is shared, so each organizer gets MAX_PER_HOUR model calls per
+// hour. The count lives in this process, so a restart clears it.
+const MAX_PER_HOUR = 20;
+const HOUR_MS = 60 * 60 * 1000;
+const LIMITED = `You have asked for ${MAX_PER_HOUR} suggestions in the last hour. Fill in the event yourself or try again later.`;
+
 function createAnnouncementService(db, {
   client,
   now = () => new Date(),
@@ -125,6 +131,15 @@ function createAnnouncementService(db, {
   log = (line) => console.error(line),
 } = {}) {
   const fallback = () => ({ suggestion: null, note: FALLBACK_NOTE });
+  // When each organizer called the model, in ms, only the last hour kept.
+  const calls = new Map();
+
+  // Records one model call for `userId`, or throws too_many_requests when the hour is used up.
+  function takeCall(userId, at) {
+    const recent = (calls.get(userId) ?? []).filter((t) => at - t < HOUR_MS);
+    if (recent.length >= MAX_PER_HOUR) throw new ServiceError('too_many_requests', LIMITED);
+    calls.set(userId, [...recent, at]);
+  }
 
   // { suggestion, note }: a checked suggestion for the form, or none and the fallback note.
   async function suggestEvent(userId, text) {
@@ -140,6 +155,7 @@ function createAnnouncementService(db, {
     if (!client) return fallback(); // no key: the app works without the model
 
     const today = now();
+    takeCall(userId, today.getTime());
     let answer;
     try {
       answer = await withTimeout((signal) => client.generate(buildPrompt(announcement, today), { signal }), timeoutMs);
