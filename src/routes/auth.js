@@ -4,7 +4,7 @@ const express = require('express');
 const { ServiceError } = require('../services/errors');
 const { setSessionCookie, clearSessionCookie, sessionToken } = require('./session');
 
-const STATUS = { invalid_input: 400, wrong_credentials: 401 };
+const STATUS = { invalid_input: 400, wrong_credentials: 401, too_many_attempts: 429 };
 
 function authRoutes(auth) {
   const router = express.Router();
