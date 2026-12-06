@@ -71,6 +71,13 @@ function createApp({
     }
   });
 
+  // Review R14: Google Search Console proves who owns the site with one file it names. Only that
+  // name, which src/config.js has checked; every other .html stays 404 below.
+  if (config.googleSiteVerification) {
+    const file = config.googleSiteVerification;
+    app.get(`/${file}`, (req, res) => res.type('html').send(`google-site-verification: ${file}`));
+  }
+
   // Scripts and styles only; pages go through pageRoutes and their guards.
   app.use((req, res, next) => (/\.html?$/i.test(req.path) ? sendProblem(req, res, 404, NOT_FOUND) : next()));
   app.use(express.static(PUBLIC, { index: false }));
