@@ -99,8 +99,10 @@
 | R11, R12, R13 | **съгласен** с неговата преценка: фалшиви | — | Нищо за поправяне. |
 | R14 Google Safe Browsing блокира входа с Google | **потвърдено**, частично поправено | `a59d4cc` test(R14) → `6ac1bc7` fix(R14) | На 2026-12-06 transparencyreport.google.com пише за сайта „Some pages on this site are unsafe“. Кодът не може сам да махне маркировката. Приложението вече сервира файла за проверка от Google Search Console (`GOOGLE_SITE_VERIFICATION`), за да се поиска преглед. |
 
-<!-- Иван: след deploy в main допиши тук проверката на живия сайт (с твоите акаунти, единични заявки):
-     R1 – вход като Мария с `club-demo-2026` → 401; с твоята DEMO_PASSWORD → 200.
-     R2 – POST /api/events/5/registrations → 409.  R10 – заглавките в DevTools → Network.
-     R14 – дата на искането за преглед в Search Console и отговора на Google.
-     R5 – кои три отметки от UI.md провери сам и как. -->
+### Проверка на живия сайт след deploy (Иван, 2026-12-06, моите акаунти, единични заявки)
+
+- **R1:** в логовете на Render в 11:49 пише `Demo accounts: password sign-in locked (no DEMO_PASSWORD).`, т.е. deploy-ът на `9030f93` още преди паролата. След като сложих `DEMO_PASSWORD` в Render, в 12:18 пише `Demo accounts: password from DEMO_PASSWORD.` Вход като Мария с `club-demo-2026` → „Wrong email or password“; с моята парола влиза.
+- **R2:** като Мария, 12:23, в DevTools Console `POST /api/events/5/registrations` → `409 {"error":"This event has already started."}`.
+- **R10:** DevTools → Network, отговорът на `/events`: `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`.
+- **R14:** в Google Search Console собствеността е потвърдена с файла `google26bb69b3aa4955ba.html` (Render: `GOOGLE_SITE_VERIFICATION`). „Проблеми със сигурността“ показва 1 проблем, „Измамни страници“, с „Примерни URL адреси: Няма стойност“. Заявката за преглед е изпратена на 2026-12-06 около 12:32. Чакам отговора на Google.
+- **R5:** три отметки от `docs/UI.md` проверих на ръка на живия сайт: само с клавиатура, ширина 380 и етикетите на `/login`. И трите са верни; редовете „checked by hand“ са под тях.

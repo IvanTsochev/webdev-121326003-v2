@@ -15,6 +15,7 @@ the text is readable, and nothing jumps around while it loads.
   - how I checked: Агент (Claude), локален преглед на PGlite с headless Chrome, 2026-12-03: every margin, padding, gap and font size in `public/styles.css` is a `--space-*` or `--text-*` token. The exceptions are layout sizes, not spacing: `main` is 40rem wide, the lists keep 12rem, the outline is 3px and the skeleton lines are 1rem and 1.75rem tall.
 - [x] **Responsive at 380, 768 and 1280 pixels wide.** No horizontal scrollbar, no text running under another element.
   - how I checked: Агент (Claude), локален преглед на PGlite с headless Chrome, 2026-12-03: opened `/events`, `/events/1`, `/organizer/events/new` and `/my-events` at each width; `document.documentElement.scrollWidth` was never wider than the window. Screenshot at 380: `ui/event-member-380.png`.
+  - checked by hand: Иван, 2026-12-06, живият сайт, Chrome DevTools при ширина 380: `/login` и `/events` се събират без хоризонтална лента; менюто и Sign out минават на нов ред.
 - [x] **Nothing jumps while the page loads.** Images and cards reserve their space before their content arrives.
   - how I checked: Агент (Claude), локален преглед на PGlite с headless Chrome, 2026-12-03: every `/api/` answer held back 1.5 s, the layout-shift total (CLS) from a PerformanceObserver was 0 on `/events`, `/events/1`, `/my-events` and `/organizer/events/new`. The event page shows a grey skeleton the size of the card.
 
@@ -35,12 +36,14 @@ A screen that only handles "it worked" is a screen that lies to the user on the 
 
 - [x] **The main flow works with the keyboard alone.** Sign in, do the core action, sign out, without touching the mouse.
   - how I checked: Агент (Claude), локален преглед на PGlite с headless Chrome, 2026-12-03: only Tab, typing and Enter: signed in as Georgi, tabbed to "Sign up for Line-follower workshop", Enter showed "You are signed up", then Sign out with Enter landed on `/login`.
+  - checked by hand: Иван, 2026-12-06, живият сайт: само с Tab, писане и Enter влязох като Георги, записах се за събитие („You are signed up“) и излязох със Sign out до `/login`. Рамката на фокуса се виждаше на всеки елемент.
 - [x] **The focused element is visible.** A `:focus-visible` outline that is not switched off.
   - how I checked: Агент (Claude), локален преглед на PGlite с headless Chrome, 2026-12-03: the focused Sign up button had a computed outline of `solid 3px` (`:focus-visible` in `styles.css`, colour `--focus`).
 - [x] **Text contrast is at least 4.5:1.** Name the tool you measured with.
   - how I checked: Агент (Claude), локален преглед на PGlite с headless Chrome, 2026-12-03: the WCAG 2 contrast formula in a small Python script over every text and background pair in `styles.css`, light and dark. The lowest is 6.32:1 (accent links on the page background, light); muted text is 6.83:1.
 - [x] **Every input has a label** a screen reader reads, not just placeholder text.
   - how I checked: Агент (Claude), локален преглед на PGlite с headless Chrome, 2026-12-03: no `input`, `select` or `textarea` without `labels` on `/login`, `/my-events` and `/organizer/events/new` (checked with `element.labels` in the browser).
+  - checked by hand: Иван, 2026-12-06, живият сайт: на `/login` клик върху „Email“ и „Password“ слага курсора в съответното поле.
 - [x] **The page has a correct `<title>` and `lang`.**
   - how I checked: Агент (Claude), локален преглед на PGlite с headless Chrome, 2026-12-03: every page has `lang="en"`; the titles are "Sign in · Club Organiser", "Upcoming events · …", "<event title> · …" (set from the event), "New event · …", "My events · …".
 - [x] **Touch targets are at least 44 pixels.**
