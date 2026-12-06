@@ -10,6 +10,7 @@ const STATUS = {
   not_found: 404,
   invalid_event: 422,
   event_full: 409,
+  event_started: 409,
   already_signed_up: 409,
   account_conflict: 409,
 };
