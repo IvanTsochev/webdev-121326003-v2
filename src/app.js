@@ -45,6 +45,16 @@ function createApp({
   const announcementService = createAnnouncementService(db, { client: modelClient, now });
   const app = express();
   app.disable('x-powered-by');
+  // Review R10: no other site may show these pages inside an <iframe> (clickjacking), and the
+  // browser must not guess a content type. First of all, so /health and the 404 say it too.
+  app.use((req, res, next) => {
+    res.set({
+      'X-Frame-Options': 'DENY',
+      'Content-Security-Policy': "frame-ancestors 'none'",
+      'X-Content-Type-Options': 'nosniff',
+    });
+    next();
+  });
   // Codespaces and Render sit behind a proxy that terminates https.
   app.set('trust proxy', 1);
 
