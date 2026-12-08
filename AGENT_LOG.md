@@ -266,3 +266,23 @@ ServiceError става `isError: true` със същото съобщение. 
 - Disputed: R5's "only 3 screenshots": all 10 were in git at `6757ce4`; the agent added a test that checks it.
 - Checked by the agent: transparencyreport.google.com marks my live site as unsafe (R14), 2026-12-06.
 - Not done yet, my part: `DEMO_PASSWORD` in Render, the Search Console verification and review request, the live checks after the deploy, my own manual review of Radostin's project, three UI.md items checked by hand, DEFENSE.md.
+
+## 2026-12-06 (afternoon) / 2026-12-08 · Exercise 5, the live checks and my manual review, with the chat assistant (Claude)
+- Done by me on the live site, with my own accounts:
+  - I set `DEMO_PASSWORD` in Render; the logs show the demo accounts locked at 11:49 and on my password at 12:18;
+  - the old demo password is refused;
+  - `POST /api/events/5/registrations` gave 409;
+  - the three headers are on the responses.
+- R14:
+  - I verified the site in Google Search Console with the file in `GOOGLE_SITE_VERIFICATION`;
+  - "Security issues" showed "Deceptive pages" with no sample URLs;
+  - I requested a review on 2026-12-06. The agent gave me the steps and the text of the request.
+- UI.md: I checked the keyboard flow, 380 px and the labels by hand.
+  - At first I read the DevTools resize handle as a horizontal scrollbar. The agent measured `scrollWidth` = 380 on a local copy, and my second look at 380 px showed no scrollbar.
+  - The agent wrote the "checked by hand" lines from my answers.
+- Manual review of Radostin's project:
+  - the agent pointed me to four places with links, and I looked at each and answered;
+  - it wrote the text in `REVIEW.md` from my answers and says so there;
+  - I had asked it to write the whole section for me; it declined to present it as mine.
+- Radostin accepted all of my R1–R17 (nine fixed, the rest recorded as gaps) and corrected his own R5 after my dispute (`2bdb002` in his repo).
+- The agent also fixed `SPEC.md`, which still named Gemini 2.5 Flash.

@@ -30,7 +30,7 @@ Club events.
 <!-- Which model, which modality, and what it does for a user.
      Name three things or the check fails: the input it receives, the output it produces,
      and what happens when the model is slow, rate-limited or wrong. -->
-- Model: Gemini 2.5 Flash (text), called from `src/services/announcement.js` and nowhere else.
+- Model: Gemini `gemini-3.5-flash-lite` (text), set by `MODEL_NAME`, called from `src/services/announcement.js` and nowhere else. It replaced Gemini 2.5 Flash on 2026-12-03, when 2.5 Flash started answering 404 for new keys.
 - Input: the free-text announcement an organizer pastes (for example a Facebook post), and nothing about any member.
 - Output: a suggested title, date, time, place and limit of places, filled into the event form for the organizer to correct.
 - When it fails: no key, a timeout after 10 seconds or a 429 leave the form empty with the note "Fill in the event yourself". A suggestion is never saved without the organizer pressing Save, and a suggested date in the past is dropped.
