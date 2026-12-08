@@ -41,6 +41,7 @@ A screen that only handles "it worked" is a screen that lies to the user on the 
   - how I checked: Агент (Claude), локален преглед на PGlite с headless Chrome, 2026-12-03: the focused Sign up button had a computed outline of `solid 3px` (`:focus-visible` in `styles.css`, colour `--focus`).
 - [x] **Text contrast is at least 4.5:1.** Name the tool you measured with.
   - how I checked: Агент (Claude), локален преглед на PGlite с headless Chrome, 2026-12-03: the WCAG 2 contrast formula in a small Python script over every text and background pair in `styles.css`, light and dark. The lowest is 6.32:1 (accent links on the page background, light); muted text is 6.83:1.
+  - checked by hand: Иван, 2026-12-08, живият сайт `/login` в светлия режим, Chrome DevTools (Inspect, балончето Contrast): заглавието 15.86, „Email“ 17.01, бледият текст „Or use your Google account…“ (`p.muted`, #55565B) 7.32, бутонът „Sign in“ (бяло на #1F4FD1) 6.78, „Sign in with Google“ (#1F4FD1) 6.78. Всички над 4.5.
 - [x] **Every input has a label** a screen reader reads, not just placeholder text.
   - how I checked: Агент (Claude), локален преглед на PGlite с headless Chrome, 2026-12-03: no `input`, `select` or `textarea` without `labels` on `/login`, `/my-events` and `/organizer/events/new` (checked with `element.labels` in the browser).
   - checked by hand: Иван, 2026-12-06, живият сайт: на `/login` клик върху „Email“ и „Password“ слага курсора в съответното поле.
