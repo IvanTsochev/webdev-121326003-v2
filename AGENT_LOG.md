@@ -286,3 +286,13 @@ ServiceError става `isError: true` със същото съобщение. 
   - I had asked it to write the whole section for me; it declined to present it as mine.
 - Radostin accepted all of my R1–R17 (nine fixed, the rest recorded as gaps) and corrected his own R5 after my dispute (`2bdb002` in his repo).
 - The agent also fixed `SPEC.md`, which still named Gemini 2.5 Flash.
+
+## 2026-12-11 · `.env` out of the codespace, and a test run that was too slow for the check, with the chat assistant (Claude)
+- I moved the values from my codespace's `.env` into Codespaces secrets and typed them in GitHub myself.
+  - The agent gave me a command that compares `.env` with the loaded environment and prints only OK, ЛИПСВА or РАЗЛИЧНА, never a value: all OK except `PORT`, which defaults to 3000.
+  - Then I moved `.env` out of the repository; `npm start` came up with "Demo accounts: password from DEMO_PASSWORD".
+- `node checks/project.mjs` then passed ex4, but ex3 failed on "the test suite passes".
+  - `time npm test` in my codespace: 209 of 209 passed in 3 min 14 s. The check gives `npm test` at most 180 s.
+- The agent changed the `test` script in `package.json` to `--test-concurrency=2`. On a 2-core machine Node runs one test file at a time by default (cores − 1).
+  - In the agent's own 2-core sandbox this took the run from 2 min 23 s to 1 min 41 s, with 209 of 209 passing; 3 files at a time was no faster.
+  - No test and no check was changed.

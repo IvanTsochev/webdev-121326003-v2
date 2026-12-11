@@ -8,7 +8,7 @@
   },
   "scripts": {
     "start": "node --env-file-if-exists=.env src/server.js",
-    "test": "node --test \"test/**/*.test.js\"",
+    "test": "node --test --test-concurrency=2 \"test/**/*.test.js\"",
     "coverage": "node --test --experimental-test-coverage --test-coverage-include='src/services/**' --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 \"test/**/*.test.js\" && node --test --experimental-test-coverage --test-coverage-include='src/**' --test-coverage-lines=80 \"test/**/*.test.js\"",
     "db:migrate": "node --env-file-if-exists=.env src/data/migrate.js",
     "mcp": "node --env-file-if-exists=.env mcp-server/server.js"
